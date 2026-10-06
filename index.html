@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dead Carrier</title>
+<meta name="description" content="A numbers-station horror game. January 1992. Write it all down. Never answer.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='8' fill='%230a0a0b'/%3E%3Cpath d='M12 42a20 20 0 0 1 40 0' stroke='%23d8232a' stroke-width='7' fill='none'/%3E%3Ccircle cx='32' cy='43' r='5' fill='%23d8232a'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="css/fonts.css">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<canvas id="scene" aria-label="A dark kitchen table with a shortwave receiver, a lamp and a window"></canvas>
+
+<!-- HUD -->
+<div id="hud" class="hidden">
+  <div id="hud-tags"><span class="tag-red" id="hud-night">NIGHT 01</span><span class="tape small" id="hud-date">14 JANUARY 1992</span></div>
+  <div id="objective" aria-live="polite"></div>
+</div>
+<div id="tip" class="tape small hidden"></div>
+<div id="captions" aria-live="polite"></div>
+<div id="toast"></div>
+<div id="digitcap" class="hidden"></div>
+<div id="ptt-hint" class="hidden"><span class="tag-red">HOLD SPACE</span> to key the transmitter</div>
+
+<!-- LISTEN: receiver close-up + notebook -->
+<section id="v-listen" class="view hidden" aria-label="Receiver">
+  <div class="listen-wrap">
+    <canvas id="radio" width="1400" height="560"></canvas>
+    <div class="listen-bottom">
+      <div class="np-slot" id="np-slot-listen"></div>
+      <aside class="side">
+        <div class="deck">
+          <div class="deck-label">ЭЛЕКТРОНИКА-302 <span id="deck-state">STOP</span></div>
+          <div class="deck-win"><span class="reel"></span><span class="tape-line"></span><span class="reel"></span></div>
+          <div class="deck-keys">
+            <button data-tape="rec" class="key rec" title="Record what the receiver hears">● REC</button>
+            <button data-tape="play" class="key" title="Rewind and play back">▶ PLAY</button>
+            <button data-tape="stop" class="key" title="Stop">■ STOP</button>
+          </div>
+        </div>
+        <div class="howto mono" id="listen-howto">
+          <p><b>TUNE</b> drag the big knob, scroll on it, or <kbd>←</kbd><kbd>→</kbd> (1 kHz) <kbd>↑</kbd><kbd>↓</kbd> (100 kHz). Click the red scale to jump.</p>
+          <p><b>WRITE</b> type digits as you hear them. <kbd>Backspace</kbd> erases, <kbd>Tab</kbd> jumps a group. Click any box to fix it.</p>
+          <p id="howto-tx" class="hidden"><b class="r">ANSWER</b> hold <kbd>Space</kbd>, or hold down the red key. While you transmit you hear nothing, and they can find you.</p>
+        </div>
+        <div class="side-actions">
+          <button class="btn" id="to-decode">OPEN THE PAD →</button>
+          <button class="btn ghost" data-close>← BACK TO THE TABLE <kbd>Esc</kbd></button>
+        </div>
+      </aside>
+    </div>
+  </div>
+</section>
+
+<!-- DECODE: notebook as worksheet + one-time pad -->
+<section id="v-decode" class="view hidden" aria-label="One-time pad">
+  <div class="decode-wrap">
+    <div class="np-slot" id="np-slot-decode"></div>
+    <div class="padview" id="padview">
+      <div class="pv-tabs" id="pv-tabs"></div>
+      <div class="pv-sheet" id="pv-sheet"></div>
+      <div class="pv-nav">
+        <button class="btn small" id="pv-prev" aria-label="Previous sheet">◀</button>
+        <label class="mono pv-goto-l">SHEET № <input id="pv-goto" class="pv-goto" inputmode="numeric" maxlength="5" autocomplete="off"></label>
+        <button class="btn small" id="pv-next" aria-label="Next sheet">▶</button>
+      </div>
+      <div class="pv-actions">
+        <button class="btn" id="pv-lay">LAY THIS SHEET UNDER THE PAGE</button>
+        <button class="btn red hidden" id="pv-burn">BURN THE SHEET</button>
+      </div>
+      <details class="board-wrap">
+        <summary class="mono">THE CARD · how digits become letters</summary>
+        <div id="board"></div>
+        <p class="mono tiny">Subtract the pad from what you heard, digit by digit, never borrowing. Then read the digits on the card: a 2 or 6 starts a two-digit letter. 68 is a space, 69 switches to figures.</p>
+      </details>
+      <button class="btn ghost" data-close>← BACK <kbd>Esc</kbd></button>
+    </div>
+  </div>
+</section>
+
+<!-- DOSSIER -->
+<section id="v-dossier" class="view hidden" aria-label="Folder">
+  <div class="dossier">
+    <nav class="ds-list" id="ds-list"></nav>
+    <article class="ds-doc" id="ds-doc"></article>
+    <button class="btn ghost ds-close" data-close>← BACK <kbd>Esc</kbd></button>
+  </div>
+</section>
+
+<!-- WINDOW -->
+<section id="v-window" class="view hidden" aria-label="The window">
+  <canvas id="wincv"></canvas>
+  <div class="win-ui">
+    <button class="btn" id="blinds-btn">RAISE THE BLINDS</button>
+    <button class="btn ghost" data-close>← BACK <kbd>Esc</kbd></button>
+  </div>
+</section>
+
+<!-- PAUSE -->
+<section id="v-pause" class="view hidden" aria-label="Paused">
+  <div class="menu">
+    <div class="tag-red">PAUSED</div>
+    <h2 class="cond">DEAD CARRIER</h2>
+    <div class="settings" id="settings-pause"></div>
+    <button class="btn" id="resume">RESUME <kbd>Esc</kbd></button>
+    <button class="btn ghost" id="quit">QUIT TO TITLE</button>
+  </div>
+</section>
+
+<!-- SCREENS -->
+<canvas id="waterfall" class="hidden"></canvas>
+<section id="s-title" class="screen hidden">
+  <div class="title-inner">
+    <div class="title-tags"><span class="tag-outline">FILE 371</span><span class="mono dim">NUMBER STATIONS</span></div>
+    <div class="title-tags"><span class="tag-red" style="text-transform:none">КОЛЫБЕЛЬ · 5427 kHz</span></div>
+    <h1 class="cond title">DEAD CARRIER</h1>
+    <div class="tape title-tape">WRITE IT ALL DOWN. NEVER ANSWER.</div>
+    <div class="title-menu" id="title-menu"></div>
+    <p class="mono dim title-note">Headphones. Lights off. About 40 minutes.</p>
+    <div class="settings hidden" id="settings-title"></div>
+    <p class="mono dim endings" id="endings-seen"></p>
+  </div>
+</section>
+<section id="s-click" class="screen">
+  <button class="btn big" id="click-start">▶ TURN ON</button>
+  <p class="mono dim">This game is mostly sound.</p>
+</section>
+<section id="s-intro" class="screen hidden"><div class="kinetic" id="kinetic"></div><button class="btn ghost skip" id="skip-intro">SKIP ›</button></section>
+<section id="s-lease" class="screen hidden">
+  <div class="doc typed lease" id="lease"></div>
+</section>
+<section id="s-card" class="screen hidden"><div class="night-card" id="night-card"></div></section>
+<section id="s-end" class="screen hidden"><div class="kinetic" id="end-kinetic"></div><div class="end-final hidden" id="end-final"></div></section>
+
+<script src="js/util.js"></script>
+<script src="js/voice-data.js"></script>
+<script src="js/cipher.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/stations.js"></script>
+<script src="js/scene.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/story.js"></script>
+<script src="js/game.js"></script>
+</body>
+</html>
