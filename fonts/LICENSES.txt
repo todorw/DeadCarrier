@@ -1,0 +1,8 @@
+Bundled web fonts (latin, latin-ext and cyrillic subsets, as served by Google Fonts):
+
+- Barlow Condensed — Jeremy Tribby. SIL Open Font License 1.1. https://github.com/jpt/barlow
+- IBM Plex Mono — IBM Corp. SIL Open Font License 1.1. https://github.com/IBM/plex
+- Caveat — Impallari Type. SIL Open Font License 1.1. https://github.com/googlefonts/caveat
+- Special Elite — Astigmatic. Apache License 2.0. https://fonts.google.com/specimen/Special+Elite
+
+Full license texts: https://openfontlicense.org and https://www.apache.org/licenses/LICENSE-2.0
