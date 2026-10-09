@@ -126,4 +126,35 @@
     sheetCache[key] = g;
     return g;
   }
+
+  function addDigits(a, b) { let s = ''; for (let i = 0; i < a.length; i++) s += (+a[i] + +b[i]) % 10; return s; }
+  function subDigits(a, b) {
+    let s = '';
+    for (let i = 0; i < a.length; i++) {
+      if (!/[0-9]/.test(a[i]) || !/[0-9]/.test(b[i])) { s += '?'; continue; }
+      s += (+a[i] - +b[i] + 10) % 10;
+    }
+    return s;
+  }
+  function toGroups(d) { const g = []; for (let i = 0; i < d.length; i += 5) g.push(d.substr(i, 5)); return g; }
+
+  /* text + sheet id -> cipher groups (indicator excluded) */
+  function encrypt(text, sheetId) {
+    const plain = toGroups(pad(encodeText(text)));
+    const keys = sheet(sheetId);
+    if (plain.length > keys.length) throw new Error('message longer than pad sheet');
+    return plain.map((g, i) => addDigits(g, keys[i]));
+  }
+
+  /* cipher groups (strings, may contain '?' or be short) + sheet id -> { digits, text, spans } */
+  function decrypt(groups, sheetId) {
+    const keys = sheet(sheetId);
+    const digits = groups.map((g, i) => subDigits((g + '?????').slice(0, 5), keys[i] || '00000')).join('');
+    const d = decodeDigits(digits);
+    return { digits, text: d.text, spans: d.spans };
+  }
+
+  const api = { BOARD, clean, encodeText, pad, decodeDigits, sheet, encrypt, decrypt, toGroups, subDigits };
+  root.Cipher = api;
+  if (typeof module !== 'undefined') module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);
