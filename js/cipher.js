@@ -28,4 +28,70 @@
     row2: ROW2.split(''),
     row6: ROW6.split('').concat(['␣', '/'])
   };
+
+  function clean(text) {
+    return String(text)
+      .normalize('NFD').replace(/[̀-ͯ]/g, '')
+      .replace(/[Đđ]/g, 'D').replace(/[Łł]/g, 'L').replace(/ß/g, 'SS')
+      .toUpperCase()
+      .replace(/[^A-Z0-9 ]+/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+  }
+
+  /* text -> digit string (not padded) */
+  function encodeText(text) {
+    const t = clean(text);
+    let out = '';
+    let fig = false;
+    for (const ch of t) {
+      if (/[0-9]/.test(ch)) {
+        if (!fig) { out += FIG; fig = true; }
+        out += ch + ch;
+        continue;
+      }
+      if (fig) { out += FIG; fig = false; }
+      out += ch === ' ' ? SPACE : ENC[ch];
+    }
+    if (fig) out += FIG;
+    return out;
+  }
+
+  /* pad to a multiple of 5 with spaces (68); k pairs where (len + 2k) % 5 == 0 */
+  function pad(digits) {
+    let d = digits;
+    let guard = 0;
+    while (d.length % 5 !== 0 && guard++ < 5) d += SPACE;
+    return d;
+  }
+
+  /* digit string -> { text, spans: [[start,end) per output char] } — garbles naturally on bad input */
+  function decodeDigits(ds) {
+    let text = '';
+    const spans = [];
+    let i = 0, fig = false;
+    while (i < ds.length) {
+      const a = ds[i];
+      if (a === '?' ) { text += '·'; spans.push([i, i + 1]); i++; continue; }
+      if (fig) {
+        const pair = ds.substr(i, 2);
+        if (pair === FIG) { fig = false; i += 2; continue; }
+        if (pair.length === 2 && pair[0] === pair[1]) { text += pair[0]; spans.push([i, i + 2]); i += 2; continue; }
+        text += '·'; spans.push([i, i + 2]); i += 2; continue;
+      }
+      if (a === '2' || a === '6') {
+        const b = ds[i + 1];
+        if (b === undefined) { i++; continue; }
+        if (b === '?') { text += '·'; spans.push([i, i + 2]); i += 2; continue; }
+        if (a === '2') { text += ROW2[+b]; spans.push([i, i + 2]); i += 2; continue; }
+        if (b === '8') { text += ' '; spans.push([i, i + 2]); i += 2; continue; }
+        if (b === '9') { fig = true; i += 2; continue; }
+        text += ROW6[+b]; spans.push([i, i + 2]); i += 2; continue;
+      }
+      text += DEC1[a] || '·';
+      spans.push([i, i + 1]);
+      i++;
+    }
+    return { text: text.replace(/\s+$/, ''), spans };
+  }
 })(typeof window !== 'undefined' ? window : globalThis);
