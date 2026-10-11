@@ -271,4 +271,19 @@
       BUF[k] = b;
     }
   }
+
+  function makeIR(sec, decay) {
+    const sr = ctx.sampleRate, n = Math.floor(sec * sr);
+    const b = ctx.createBuffer(2, n, sr);
+    for (let c = 0; c < 2; c++) {
+      const d = b.getChannelData(c);
+      let lp = 0;
+      for (let i = 0; i < n; i++) {
+        const x = i / n;
+        lp += ((Math.random() * 2 - 1) - lp) * (0.5 - 0.42 * x);
+        d[i] = lp * Math.pow(1 - x, decay);
+      }
+    }
+    return b;
+  }
 })();
