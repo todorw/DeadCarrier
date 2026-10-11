@@ -254,4 +254,21 @@
       for (let i = 0; i < n; i++) { const x = i / n; lp += ((Math.random() * 2 - 1) - lp) * (0.02 + 0.2 * x); d[i] = lp * Math.pow(x, 2.4) * 1.6; }
     }, SR);
   }
+
+  function loadVoices() {
+    const vd = window.VOICE_DATA;
+    if (!vd) return;
+    for (const k in vd.clips) {
+      const bin = atob(vd.clips[k]);
+      const n = bin.length >> 1;
+      const b = ctx.createBuffer(1, n, vd.rate);
+      const ch = b.getChannelData(0);
+      for (let i = 0; i < n; i++) {
+        let v = bin.charCodeAt(2 * i) | (bin.charCodeAt(2 * i + 1) << 8);
+        if (v >= 32768) v -= 65536;
+        ch[i] = v / 32768;
+      }
+      BUF[k] = b;
+    }
+  }
 })();
