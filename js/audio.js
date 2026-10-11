@@ -69,4 +69,189 @@
     src.start(when || ctx.currentTime);
     return { src, g };
   }
+
+  /* ---------- synthesized sound bank ---------- */
+  function synthBank() {
+    const R = 24000; // radio-band material doesn't need more
+
+    // music box: cantilever tine partials (1 : 6.27 : 17.5) plus a little body
+    const mb = (midi, cents) => {
+      const f0 = midiF(midi) * Math.pow(2, (cents || 0) / 1200);
+      const parts = [[1, 1, 1.6], [2.0, 0.08, 0.5], [3.0, 0.03, 0.3], [6.27, 0.24, 0.22], [9.9, 0.05, 0.08]];
+      return makeBuf(2.4, (d, sr, n) => {
+        for (let i = 0; i < n; i++) {
+          const t = i / sr;
+          let v = 0;
+          for (const p of parts) { const f = f0 * p[0]; if (f < sr / 2) v += p[1] * Math.exp(-t / p[2]) * Math.sin(2 * Math.PI * f * t); }
+          v *= Math.min(1, t / 0.0015);
+          v += (Math.random() * 2 - 1) * Math.exp(-t / 0.003) * 0.25;
+          d[i] = v * 0.33;
+        }
+      }, R);
+    };
+    for (const m of [57, 64, 68, 69, 71, 72, 74, 76]) BUF['mb' + m] = mb(m, 0);
+    BUF.mb74b = mb(74, -46); // the broken tine
+
+    // buzzer
+    BUF.buzz = makeBuf(1.05, (d, sr, n) => {
+      for (let i = 0; i < n; i++) {
+        const t = i / sr;
+        const s = ((t * 113) % 1) * 2 - 1 + 0.5 * (((t * 226.6) % 1) * 2 - 1);
+        const env = Math.min(1, t / 0.015) * Math.min(1, (1.05 - t) / 0.04);
+        d[i] = s * 0.22 * env * (1 + 0.25 * Math.sin(2 * Math.PI * 21 * t));
+      }
+    }, R);
+
+    // Directorate interval: three cold tones (B5, F#5, C5), a tritone that never resolves
+    const tone = (f, dur, harsh) => makeBuf(dur, (d, sr, n) => {
+      for (let i = 0; i < n; i++) {
+        const t = i / sr, x = 2 * Math.PI * f * t;
+        const env = Math.min(1, t / 0.012) * Math.min(1, (dur - t) / 0.06);
+        d[i] = (Math.sin(x) + harsh * 0.3 * Math.sin(3 * x) + harsh * 0.12 * Math.sin(5 * x)) * 0.3 * env;
+      }
+    }, R);
+    BUF.dt1 = tone(988, 0.42, 1); BUF.dt2 = tone(740, 0.42, 1); BUF.dt3 = tone(523, 0.8, 1);
+
+    // chime (the polite station)
+    const bell = f => makeBuf(1.6, (d, sr, n) => {
+      for (let i = 0; i < n; i++) {
+        const t = i / sr;
+        d[i] = (Math.sin(2 * Math.PI * f * t) + 0.3 * Math.sin(2 * Math.PI * f * 2.01 * t) * Math.exp(-t * 3)) * Math.exp(-t * 2.2) * 0.3 * Math.min(1, t / 0.004);
+      }
+    }, R);
+    BUF.ch1 = bell(784); BUF.ch2 = bell(988); BUF.ch3 = bell(1175);
+
+    // morse
+    const cw = dur => makeBuf(dur, (d, sr, n) => {
+      for (let i = 0; i < n; i++) { const t = i / sr; d[i] = Math.sin(2 * Math.PI * 760 * t) * 0.28 * Math.min(1, t / 0.004, (dur - t) / 0.004); }
+    }, R);
+    BUF.dit = cw(0.066); BUF.dah = cw(0.198);
+
+    // white noise loops
+    BUF.noise = makeBuf(3, d => { for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; });
+    BUF.crackle = makeBuf(6, (d, sr, n) => {
+      for (let i = 0; i < n; i++) d[i] = 0;
+      for (let k = 0; k < 70; k++) {
+        const p = Math.floor(Math.random() * (n - 400)), amp = Math.pow(Math.random(), 3) * 0.9, len = 40 + Math.random() * 300;
+        for (let j = 0; j < len; j++) d[p + j] += (Math.random() * 2 - 1) * amp * Math.exp(-j / (len / 4));
+      }
+    });
+
+    // ----- room / foley (full rate) -----
+    const SR = ctx.sampleRate;
+    BUF.click = makeBuf(0.05, (d, sr, n) => {
+      for (let i = 0; i < n; i++) { const t = i / sr; d[i] = (Math.random() * 2 - 1) * Math.exp(-t / 0.0012) * 0.8 + Math.sin(2 * Math.PI * 2600 * t) * Math.exp(-t / 0.004) * 0.3 + Math.sin(2 * Math.PI * 140 * t) * Math.exp(-t / 0.02) * 0.4; }
+    }, SR);
+    BUF.detent = makeBuf(0.02, (d, sr, n) => {
+      for (let i = 0; i < n; i++) { const t = i / sr; d[i] = (Math.random() * 2 - 1) * Math.exp(-t / 0.0007) * 0.5 + Math.sin(2 * Math.PI * 3900 * t) * Math.exp(-t / 0.002) * 0.2; }
+    }, SR);
+    BUF.switch = makeBuf(0.12, (d, sr, n) => {
+      for (let i = 0; i < n; i++) {
+        const t = i / sr, t2 = t - 0.018;
+        let v = (Math.random() * 2 - 1) * Math.exp(-t / 0.0015) + Math.sin(2 * Math.PI * 180 * t) * Math.exp(-t / 0.03) * 0.6;
+        if (t2 > 0) v += (Math.random() * 2 - 1) * Math.exp(-t2 / 0.001) * 0.6 + Math.sin(2 * Math.PI * 1900 * t2) * Math.exp(-t2 / 0.006) * 0.25;
+        d[i] = v * 0.7;
+      }
+    }, SR);
+    BUF.knock = makeBuf(0.35, (d, sr, n) => {
+      let lp = 0;
+      for (let i = 0; i < n; i++) {
+        const t = i / sr;
+        lp += ((Math.random() * 2 - 1) - lp) * 0.08;
+        d[i] = (Math.sin(2 * Math.PI * 92 * t) * Math.exp(-t / 0.06) * 0.9 + Math.sin(2 * Math.PI * 210 * t) * Math.exp(-t / 0.03) * 0.4 + lp * Math.exp(-t / 0.02) * 2.2) * 0.8;
+      }
+    }, SR);
+    BUF.step = makeBuf(0.3, (d, sr, n) => {
+      let lp = 0;
+      for (let i = 0; i < n; i++) { const t = i / sr; lp += ((Math.random() * 2 - 1) - lp) * 0.05; d[i] = (lp * 3 * Math.exp(-t / 0.04) + Math.sin(2 * Math.PI * 60 * t) * Math.exp(-t / 0.05) * 0.7) * 0.7; }
+    }, SR);
+    BUF.heart = makeBuf(0.7, (d, sr, n) => {
+      for (let i = 0; i < n; i++) {
+        const t = i / sr, t2 = t - 0.24;
+        let v = Math.sin(2 * Math.PI * 48 * t) * Math.exp(-t / 0.07);
+        if (t2 > 0) v += 0.7 * Math.sin(2 * Math.PI * 44 * t2) * Math.exp(-t2 / 0.09);
+        d[i] = v * 0.9;
+      }
+    }, SR);
+    const rustle = (dur, density) => makeBuf(dur, (d, sr, n) => {
+      for (let i = 0; i < n; i++) d[i] = 0;
+      const count = Math.floor(dur * density);
+      for (let k = 0; k < count; k++) {
+        const p = Math.floor(Math.random() * n), len = 30 + Math.random() * 500, amp = Math.random() * 0.5;
+        for (let j = 0; j < len && p + j < n; j++) d[p + j] += (Math.random() * 2 - 1) * amp * Math.exp(-j / (len / 3));
+      }
+      for (let i = 0; i < n; i++) d[i] *= Math.sin(Math.PI * i / n);
+    }, SR);
+    BUF.paper1 = rustle(0.35, 260); BUF.paper2 = rustle(0.55, 200); BUF.paper3 = rustle(0.25, 380);
+    BUF.flip = makeBuf(0.32, (d, sr, n) => { for (let i = 0; i < n; i++) { const x = i / n; d[i] = (Math.random() * 2 - 1) * Math.sin(Math.PI * x) * Math.pow(1 - x, 0.6) * 0.5; } }, SR);
+    BUF.pencil = makeBuf(0.11, (d, sr, n) => {
+      for (let i = 0; i < n; i++) { const t = i / sr; d[i] = (Math.random() * 2 - 1) * (0.5 + 0.5 * Math.sin(2 * Math.PI * 55 * t)) * Math.sin(Math.PI * t / 0.11) * 0.35; }
+    }, SR);
+    BUF.slide = makeBuf(0.9, (d, sr, n) => {
+      for (let i = 0; i < n; i++) { const t = i / sr, x = i / n; d[i] = (Math.random() * 2 - 1) * Math.sin(Math.PI * x) * (0.6 + 0.4 * Math.sin(2 * Math.PI * 17 * t)) * 0.35; }
+    }, SR);
+    BUF.stamp = makeBuf(0.25, (d, sr, n) => {
+      let lp = 0;
+      for (let i = 0; i < n; i++) { const t = i / sr; lp += ((Math.random() * 2 - 1) - lp) * 0.2; d[i] = (Math.sin(2 * Math.PI * 70 * t) * Math.exp(-t / 0.05) + lp * Math.exp(-t / 0.015) * 1.5) * 0.9; }
+    }, SR);
+    BUF.type = makeBuf(0.07, (d, sr, n) => {
+      for (let i = 0; i < n; i++) { const t = i / sr; d[i] = ((Math.random() * 2 - 1) * Math.exp(-t / 0.002) * 0.7 + Math.sin(2 * Math.PI * 310 * t) * Math.exp(-t / 0.012) * 0.4) * 0.6; }
+    }, SR);
+    BUF.burn = makeBuf(2.4, (d, sr, n) => {
+      let lp = 0;
+      for (let i = 0; i < n; i++) {
+        const t = i / sr, x = i / n;
+        lp += ((Math.random() * 2 - 1) - lp) * 0.03;
+        let v = lp * 1.8 * Math.sin(Math.PI * Math.min(1, x * 1.4));
+        if (Math.random() < 0.0016) v += (Math.random() * 2 - 1) * 1.2;
+        d[i] = v * 0.5 * (1 - x * 0.6) + (t < 0.4 ? (Math.random() * 2 - 1) * 0.25 * Math.sin(Math.PI * t / 0.4) : 0);
+      }
+    }, SR);
+    BUF.creak = makeBuf(1.1, (d, sr, n) => {
+      // stick-slip impulse train through a resonator
+      let y1 = 0, y2 = 0, next = 0;
+      const f = 820 + Math.random() * 300, r = 0.995, w = 2 * Math.PI * f / sr, a1 = 2 * r * Math.cos(w), a2 = -r * r;
+      for (let i = 0; i < n; i++) {
+        const x = i / n;
+        let imp = 0;
+        if (i >= next) { imp = (0.6 + Math.random() * 0.4) * Math.sin(Math.PI * x); next = i + Math.floor(sr / (35 + 50 * Math.sin(Math.PI * x) + Math.random() * 18)); }
+        const y = imp + a1 * y1 + a2 * y2; y2 = y1; y1 = y;
+        d[i] = y * 0.05;
+      }
+    }, SR);
+    BUF.pipe = makeBuf(1.6, (d, sr, n) => {
+      for (let i = 0; i < n; i++) { const t = i / sr; d[i] = (Math.sin(2 * Math.PI * 233 * t) * 0.5 + Math.sin(2 * Math.PI * 587 * t) * 0.3 + Math.sin(2 * Math.PI * 1031 * t) * 0.15) * Math.exp(-t / 0.35) * Math.min(1, t / 0.002) * 0.5; }
+    }, SR);
+    BUF.rumble = makeBuf(5, (d, sr, n) => {
+      let lp = 0;
+      for (let i = 0; i < n; i++) { const x = i / n; lp += ((Math.random() * 2 - 1) - lp) * 0.006; d[i] = lp * 6 * Math.sin(Math.PI * x) * Math.sin(Math.PI * x); }
+    }, SR);
+    BUF.ring = makeBuf(1.0, (d, sr, n) => {
+      for (let i = 0; i < n; i++) d[i] = 0;
+      const step = Math.floor(sr / 22);
+      for (let k = 0, p = 0; p < n; k++, p += step) {
+        const f = k % 2 ? 1720 : 2060;
+        for (let j = 0; j < sr * 0.3 && p + j < n; j++) {
+          const t = j / sr;
+          d[p + j] += (Math.sin(2 * Math.PI * f * t) + 0.4 * Math.sin(2 * Math.PI * f * 2.76 * t) * Math.exp(-t * 30)) * Math.exp(-t * 14) * 0.18;
+        }
+      }
+      for (let i = 0; i < n; i++) d[i] *= Math.min(1, i / (sr * 0.01), (n - i) / (sr * 0.03));
+    }, SR);
+    BUF.pickup = makeBuf(0.3, (d, sr, n) => {
+      for (let i = 0; i < n; i++) { const t = i / sr, t2 = t - 0.11; let v = Math.sin(2 * Math.PI * 160 * t) * Math.exp(-t / 0.03) + (Math.random() * 2 - 1) * Math.exp(-t / 0.004); if (t2 > 0) v += 0.5 * (Math.random() * 2 - 1) * Math.exp(-t2 / 0.003); d[i] = v * 0.6; }
+    }, SR);
+    BUF.boom = makeBuf(4, (d, sr, n) => {
+      let lp = 0;
+      for (let i = 0; i < n; i++) {
+        const t = i / sr;
+        lp += ((Math.random() * 2 - 1) - lp) * 0.01;
+        d[i] = (Math.sin(2 * Math.PI * (38 + 10 * Math.exp(-t * 3)) * t) * Math.exp(-t / 1.1) * 0.9 + lp * 3 * Math.exp(-t / 0.5) + (Math.sin(2 * Math.PI * 2637 * t) + Math.sin(2 * Math.PI * 2649 * t)) * 0.03 * Math.exp(-t / 1.8)) * Math.min(1, t / 0.004);
+      }
+    }, SR);
+    BUF.swell = makeBuf(2.2, (d, sr, n) => {
+      let lp = 0;
+      for (let i = 0; i < n; i++) { const x = i / n; lp += ((Math.random() * 2 - 1) - lp) * (0.02 + 0.2 * x); d[i] = lp * Math.pow(x, 2.4) * 1.6; }
+    }, SR);
+  }
 })();
