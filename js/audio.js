@@ -45,4 +45,28 @@
   }
   const midiF = m => 440 * Math.pow(2, (m - 69) / 12);
   const set = (param, v, tc) => param.setTargetAtTime(v, ctx.currentTime, tc || 0.04);
+
+  function play(buf, when, dest, opts) {
+    const o = opts || {};
+    const src = ctx.createBufferSource();
+    src.buffer = buf;
+    if (o.rate) src.playbackRate.value = o.rate;
+    if (o.loop) src.loop = true;
+    let node = src;
+    if (o.bp) {
+      const f = biquad('bandpass', o.bp.f0, o.bp.q || 1);
+      if (o.bp.f1) f.frequency.exponentialRampToValueAtTime(o.bp.f1, (when || ctx.currentTime) + buf.duration);
+      node = node.connect(f);
+    }
+    if (o.lp) node = node.connect(biquad('lowpass', o.lp, 0.7));
+    if (o.hp) node = node.connect(biquad('highpass', o.hp, 0.7));
+    const g = gain(o.gain == null ? 1 : o.gain);
+    node.connect(g);
+    let out = g;
+    if (o.pan) { const p = ctx.createStereoPanner(); p.pan.value = o.pan; g.connect(p); out = p; }
+    out.connect(dest);
+    if (o.wet && revSend) { const s = gain(o.wet); out.connect(s); s.connect(revSend); }
+    src.start(when || ctx.currentTime);
+    return { src, g };
+  }
 })();
