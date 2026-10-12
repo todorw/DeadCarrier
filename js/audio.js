@@ -369,4 +369,75 @@
     for (const f of [41.2, 41.7, 61.8]) { const o = ctx.createOscillator(); o.type = 'sawtooth'; o.frequency.value = f; o.connect(dlp); o.start(); }
     chain(dlp, droneGain, master);
   }
+
+  /* ---------- stations ---------- */
+  class Station {
+    constructor(id, freq, opts) {
+      const o = opts || {};
+      this.id = id; this.freq = freq;
+      this.strength = o.strength == null ? 1 : o.strength;
+      this.carrier = o.carrier !== false;
+      this.qsbDepth = o.qsb == null ? 0.35 : o.qsb;
+      this.out = gain(1);
+      this.sig = gain(0);
+      this.out.connect(this.sig); this.sig.connect(radioIn);
+      this.cursor = ctx.currentTime + 0.1;
+      this.gen = null;
+      this.marks = [];
+      this.active = [];
+      this.fade = 1; this.fadeTarget = 1; this.fadeT = 0;
+      this.level = 0;
+    }
+    run(genFn) {
+      this.cut();
+      this.gen = genFn ? genFn.call(this) : null;
+    }
+    cut() {
+      const now = ctx.currentTime;
+      for (const a of this.active) {
+        try { a.g.gain.setTargetAtTime(0, now, 0.015); a.src.stop(now + 0.08); } catch (e) { /* already stopped */ }
+      }
+      this.active = [];
+      this.marks = [];
+      this.cursor = now + 0.08;
+    }
+    schedule(ev) {
+      const now = ctx.currentTime;
+      const t = Math.max(this.cursor, now + 0.01);
+      switch (ev.t) {
+        case 'clip':
+        case 'buf': {
+          const b = BUF[ev.name];
+          if (!b) { this.cursor = t + 0.3; return; }
+          const rate = ev.rate || 1;
+          const h = play(b, t, this.out, { gain: ev.gain == null ? 1 : ev.gain, rate });
+          h.end = t + b.duration / rate;
+          this.active.push(h);
+          if (this.active.length > 60) this.active = this.active.filter(a => a.end > now);
+          if (A.tape.rec && this.level > 0.1) A.tape.events.push({ rel: t - A.tape.t0, name: ev.name, rate, gain: (ev.gain == null ? 1 : ev.gain) * Math.min(1, this.level * 1.2) });
+          if (ev.cap) this.marks.push({ t, fn: () => { if (A.onCaption && this.level > 0.25 && radio.on && !radio.tx) A.onCaption(ev.cap, this.id); } });
+          this.cursor = t + (ev.adv != null ? ev.adv : b.duration / rate + (ev.gap || 0));
+          return;
+        }
+        case 'wait': this.cursor = t + ev.d; return;
+        case 'mark': this.marks.push({ t, fn: ev.fn }); this.marks.sort((a, b) => a.t - b.t); return;
+        case 'carrier': this.marks.push({ t, fn: () => { this.carrier = ev.on; } }); return;
+        default: this.cursor = t + 0.1;
+      }
+    }
+  }
+
+  A.addStation = function (id, freq, opts) {
+    const s = new Station(id, freq, opts);
+    stations[id] = s;
+    return s;
+  };
+  A.removeStation = function (id) {
+    const s = stations[id];
+    if (!s) return;
+    s.cut(); s.gen = null;
+    try { s.sig.disconnect(); } catch (e) { /* ignore */ }
+    delete stations[id];
+  };
+  A.clearStations = function () { for (const id of Object.keys(stations)) A.removeStation(id); };
 })();
