@@ -440,4 +440,57 @@
     delete stations[id];
   };
   A.clearStations = function () { for (const id of Object.keys(stations)) A.removeStation(id); };
+
+  function tick() {
+    if (!ctx) return;
+    const now = ctx.currentTime, horizon = now + 0.35;
+    for (const id in stations) {
+      const st = stations[id];
+      let guard = 0;
+      while (st.gen && st.cursor < horizon && guard++ < 80) {
+        const r = st.gen.next();
+        if (r.done || !r.value) { st.gen = null; break; }
+        st.schedule(r.value);
+      }
+      while (st.marks.length && st.marks[0].t <= now) {
+        const m = st.marks.shift();
+        try { m.fn(); } catch (e) { console.error(e); }
+      }
+    }
+    tapeTick(now);
+  }
+
+  /* per-frame: tuning, fading, AGC, meter */
+  const SIGMA = 1.45;
+  A.update = function (dt) {
+    if (!ctx) return;
+    let tot = 0, best = null, bestDf = 99, bestLv = 0;
+    for (const id in stations) {
+      const st = stations[id];
+      st.fadeT -= dt;
+      if (st.fadeT <= 0) { st.fadeTarget = 1 - Math.random() * st.qsbDepth; st.fadeT = 0.8 + Math.random() * 2.6; }
+      st.fade += (st.fadeTarget - st.fade) * Math.min(1, dt * 1.6);
+      const df = radio.freq - st.freq;
+      const w = Math.exp(-(df * df) / (2 * SIGMA * SIGMA));
+      const lv = st.carrier ? st.strength * w * st.fade : 0;
+      st.level = radio.on ? lv : 0;
+      set(st.sig.gain, radio.on && !radio.tx ? lv : 0, 0.05);
+      tot += lv;
+      if (st.carrier && Math.abs(df) < Math.abs(bestDf) && w > 0.01) { best = st; bestDf = df; bestLv = lv; }
+    }
+    tot = Math.min(1, tot);
+    const on = radio.on && !radio.tx;
+    set(staticGain.gain, on ? 0.16 * (1 - 0.86 * tot) + 0.012 : 0, 0.06);
+    set(crackleGain.gain, on ? 0.5 * (1 - 0.7 * tot) : 0, 0.1);
+    const sharp = best ? Math.exp(-(bestDf * bestDf) / (2 * 0.75 * 0.75)) : 0;
+    set(radioLP.frequency, 1100 + 2300 * sharp, 0.08);
+    const adf = Math.abs(bestDf);
+    const het = best && on ? bestLv * 0.03 * U.smooth(0.3, 1.2, adf) * (1 - U.smooth(3, 4.5, adf)) : 0;
+    set(hetGain.gain, het, 0.05);
+    if (best) set(hetOsc.frequency, 160 + adf * 420, 0.05);
+    set(txGain.gain, radio.on && radio.tx ? 0.05 : 0, 0.05);
+    A.best = { id: best ? best.id : null, df: bestDf, level: bestLv };
+    const target = radio.tx ? 1 : (radio.on ? Math.min(1, tot * 1.05 + (Math.random() * 0.04)) : 0);
+    A.meter += (target - A.meter) * Math.min(1, dt * 7);
+  };
 })();
