@@ -286,4 +286,87 @@
     }
     return b;
   }
+
+  /* ---------- graph ---------- */
+  function buildGraph() {
+    master = gain(0.9);
+    comp = ctx.createDynamicsCompressor();
+    comp.threshold.value = -14; comp.ratio.value = 3; comp.attack.value = 0.005; comp.release.value = 0.25;
+    analyser = ctx.createAnalyser();
+    analyser.fftSize = 1024; analyser.smoothingTimeConstant = 0.2;
+    master.connect(comp); comp.connect(ctx.destination); comp.connect(analyser);
+    A.analyser = analyser;
+
+    reverb = ctx.createConvolver(); reverb.buffer = makeIR(1.4, 3.2);
+    revSend = gain(1);
+    revSend.connect(reverb); reverb.connect(gain(0.5)).connect(master);
+
+    // receiver
+    radioIn = gain(1);
+    radioLP = biquad('lowpass', 3000, 0.9);
+    const shaper = ctx.createWaveShaper(); shaper.curve = tanhCurve(2.2); shaper.oversample = '2x';
+    radioSum = gain(1);
+    chain(radioIn, biquad('highpass', 260, 0.7), radioLP, biquad('peaking', 1500, 1.1, 4), shaper, gain(0.8), radioSum);
+
+    const nz = ctx.createBufferSource(); nz.buffer = BUF.noise; nz.loop = true;
+    staticGain = gain(0);
+    chain(nz, biquad('bandpass', 1400, 0.35), biquad('lowpass', 3400, 0.7), staticGain, radioSum);
+    const cr = ctx.createBufferSource(); cr.buffer = BUF.crackle; cr.loop = true;
+    crackleGain = gain(0);
+    chain(cr, biquad('highpass', 700, 0.7), crackleGain, radioSum);
+    nz.start(); cr.start();
+
+    hetOsc = ctx.createOscillator(); hetOsc.frequency.value = 800;
+    hetGain = gain(0);
+    chain(hetOsc, hetGain, radioSum); hetOsc.start();
+
+    volGain = gain(radio.vol);
+    powerGain = gain(0);
+    const spk = chain(radioSum, volGain, powerGain, biquad('lowshelf', 200, null, -9), biquad('highshelf', 4200, null, -10), biquad('peaking', 900, 0.8, 2));
+    spk.connect(master);
+    const rs = gain(0.09); spk.connect(rs); rs.connect(revSend);
+
+    // transmit: the receiver goes deaf, the PA hums
+    const h1 = ctx.createOscillator(); h1.frequency.value = 50; const h2 = ctx.createOscillator(); h2.frequency.value = 150; h2.type = 'triangle';
+    txGain = gain(0);
+    h1.connect(txGain); h2.connect(gain(0.4)).connect(txGain);
+    txGain.connect(biquad('lowpass', 400, 0.7)).connect(master);
+    h1.start(); h2.start();
+
+    // tape deck
+    tapeBus = gain(1);
+    chain(tapeBus, biquad('highpass', 300, 0.7), biquad('lowpass', 2600, 0.8), gain(0.9), master);
+    const tn = ctx.createBufferSource(); tn.buffer = BUF.noise; tn.loop = true;
+    tapeHissGain = gain(0);
+    chain(tn, biquad('highpass', 2500, 0.5), tapeHissGain, master); tn.start();
+
+    // telephone earpiece
+    const pshaper = ctx.createWaveShaper(); pshaper.curve = tanhCurve(3);
+    phoneBus = gain(1);
+    chain(phoneBus, biquad('highpass', 420, 0.8), biquad('lowpass', 2900, 1.2), pshaper, gain(0.55), master);
+
+    // close: in the room, dry, too near
+    closeBus = gain(0.8); closeBus.connect(master);
+    const cs = gain(0.25); closeBus.connect(cs); cs.connect(revSend);
+
+    // room tone
+    roomBus = gain(1); roomGain = gain(0);
+    chain(roomBus, roomGain, master);
+    sfxBus = gain(1); sfxBus.connect(master);
+
+    const hum = [[50, 0.005], [100, 0.0035], [150, 0.0018]];
+    for (const [f, g] of hum) { const o = ctx.createOscillator(); o.frequency.value = f; o.connect(gain(g)).connect(roomBus); o.start(); }
+    const wn = ctx.createBufferSource(); wn.buffer = BUF.noise; wn.loop = true; wn.playbackRate.value = 0.7;
+    windGain = gain(0.02);
+    const wp = ctx.createStereoPanner(); wp.pan.value = -0.55;
+    const wbp = biquad('bandpass', 380, 0.7);
+    chain(wn, wbp, windGain, wp, roomBus); wn.start();
+    A._wbp = wbp;
+
+    // dread drone
+    droneGain = gain(0);
+    const dlp = biquad('lowpass', 160, 0.9);
+    for (const f of [41.2, 41.7, 61.8]) { const o = ctx.createOscillator(); o.type = 'sawtooth'; o.frequency.value = f; o.connect(dlp); o.start(); }
+    chain(dlp, droneGain, master);
+  }
 })();
