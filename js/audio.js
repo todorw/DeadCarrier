@@ -493,4 +493,19 @@
     const target = radio.tx ? 1 : (radio.on ? Math.min(1, tot * 1.05 + (Math.random() * 0.04)) : 0);
     A.meter += (target - A.meter) * Math.min(1, dt * 7);
   };
+
+  A.setPower = function (on) {
+    radio.on = !!on;
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    powerGain.gain.cancelScheduledValues(now);
+    powerGain.gain.setValueAtTime(powerGain.gain.value, now);
+    if (on) powerGain.gain.setTargetAtTime(1, now + 0.25, 0.35); // valves warming up
+    else powerGain.gain.setTargetAtTime(0, now, 0.03);
+  };
+  A.setVolume = function (v) { radio.vol = U.clamp(v, 0, 1); if (volGain) set(volGain.gain, radio.vol * radio.vol * 1.2, 0.03); };
+  A.setTx = function (on) { radio.tx = !!on; };
+  A.setMaster = function (v) { if (master) set(master.gain, v * 0.95, 0.05); };
+  A.setRoom = function (v) { if (roomGain) set(roomGain.gain, v, 0.8); };
+  A.setTension = function (v) { if (droneGain) set(droneGain.gain, v * 0.13, 1.2); };
 })();
