@@ -508,4 +508,52 @@
   A.setMaster = function (v) { if (master) set(master.gain, v * 0.95, 0.05); };
   A.setRoom = function (v) { if (roomGain) set(roomGain.gain, v, 0.8); };
   A.setTension = function (v) { if (droneGain) set(droneGain.gain, v * 0.13, 1.2); };
+
+  /* ---------- tape recorder ---------- */
+  A.tape = { rec: false, playing: false, events: [], t0: 0, len: 0, extra: null, onEnd: null, _end: 0 };
+  A.tapeRecord = function () {
+    A.tapeStop();
+    A.tape.events = []; A.tape.t0 = ctx.currentTime; A.tape.rec = true; A.tape.len = 0;
+  };
+  A.tapeStop = function () {
+    const T = A.tape;
+    if (T.rec) { T.rec = false; T.len = ctx.currentTime - T.t0; }
+    if (T.playing) {
+      T.playing = false;
+      for (const h of T.handles || []) { try { h.src.stop(); } catch (e) { /* ignore */ } }
+      T.handles = [];
+      set(tapeHissGain.gain, 0, 0.05);
+    }
+  };
+  A.tapePlay = function () {
+    const T = A.tape;
+    A.tapeStop();
+    if (!T.len) return false;
+    const t0 = ctx.currentTime + 0.35;
+    T.handles = [];
+    for (const e of T.events) {
+      const b = BUF[e.name]; if (!b) continue;
+      T.handles.push(play(b, t0 + e.rel, tapeBus, { gain: e.gain * 0.9, rate: e.rate * (1 + (Math.random() - 0.5) * 0.008) }));
+    }
+    let end = t0 + T.len;
+    if (T.extra) {
+      for (const e of T.extra) {
+        const b = BUF[e.name]; if (!b) continue;
+        T.handles.push(play(b, end + e.rel, e.close ? closeBus : tapeBus, { gain: e.gain || 1, rate: e.rate || 1 }));
+      }
+      end += 4;
+    }
+    T._end = end;
+    T.playing = true;
+    set(tapeHissGain.gain, 0.012, 0.1);
+    return true;
+  };
+  function tapeTick(now) {
+    const T = A.tape;
+    if (T.rec && now - T.t0 > 240) { T.rec = false; T.len = 240; }
+    if (T.playing && now > T._end) {
+      A.tapeStop();
+      if (T.onEnd) T.onEnd();
+    }
+  }
 })();
