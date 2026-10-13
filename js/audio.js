@@ -556,4 +556,32 @@
       if (T.onEnd) T.onEnd();
     }
   }
+
+  /* ---------- telephone ---------- */
+  let ringTimer = null;
+  A.ring = function (on) {
+    clearTimeout(ringTimer); ringTimer = null;
+    if (!on) return;
+    const loop = () => {
+      play(BUF.ring, ctx.currentTime, sfxBus, { gain: 0.55, pan: -0.45, wet: 0.35 });
+      ringTimer = setTimeout(loop, 4000);
+    };
+    loop();
+  };
+  A.phoneSay = function (items) {
+    // items: [{name, gap}] ; returns seconds
+    let t = ctx.currentTime + 0.2;
+    for (const it of items) {
+      if (it.wait) { t += it.wait; continue; }
+      const b = BUF[it.name]; if (!b) continue;
+      play(b, t, phoneBus, { gain: it.gain || 1, rate: it.rate || 1 });
+      t += it.adv != null ? it.adv : b.duration / (it.rate || 1) + (it.gap || 0);
+    }
+    return t - ctx.currentTime;
+  };
+  A.closeSay = function (name, opts) {
+    const b = BUF[name]; if (!b) return 0;
+    play(b, ctx.currentTime + 0.05, closeBus, opts || {});
+    return b.duration;
+  };
 })();
