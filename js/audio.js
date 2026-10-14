@@ -584,4 +584,35 @@
     play(b, ctx.currentTime + 0.05, closeBus, opts || {});
     return b.duration;
   };
+
+  /* ---------- foley ---------- */
+  A.sfx = function (name, opts) {
+    if (!ctx || !BUF[name]) return null;
+    const o = Object.assign({}, opts || {});
+    const when = ctx.currentTime + (o.delay || 0);
+    return play(BUF[name], when, o.bus === 'room' ? roomBus : sfxBus, o);
+  };
+  A.paper = function (g) { A.sfx(U.pick(['paper1', 'paper2', 'paper3']), { gain: g || 0.5, bp: { f0: 2600, q: 0.6 }, rate: U.rand(0.9, 1.15) }); };
+  A.pencil = function () { A.sfx('pencil', { gain: 0.32, bp: { f0: U.rand(3200, 4800), q: 0.9 }, rate: U.rand(0.85, 1.2) }); };
+  A.flip = function () { A.sfx('flip', { gain: 0.45, bp: { f0: 700, f1: 3200, q: 0.7 }, rate: U.rand(0.9, 1.1) }); };
+  A.detent = function () { A.sfx('detent', { gain: 0.35, rate: U.rand(0.92, 1.08), pan: 0.05 }); };
+  A.knock = function (n, opts) {
+    const o = opts || {};
+    for (let i = 0; i < n; i++) A.sfx('knock', { gain: o.gain || 0.8, delay: (o.delay || 0) + i * (o.gap || 0.32) + Math.random() * 0.03, lp: o.lp || 1400, pan: o.pan == null ? 0.25 : o.pan, wet: 0.5, rate: U.rand(0.95, 1.05) });
+  };
+  A.steps = function (n, opts) {
+    const o = opts || {};
+    for (let i = 0; i < n; i++) A.sfx('step', { gain: (o.gain || 0.35) * (o.approach ? (0.4 + 0.6 * i / n) : 1), delay: (o.delay || 0) + i * (o.gap || 0.62), lp: o.lp || 380, pan: o.pan || 0.3, wet: 0.6 });
+  };
+  A.heartbeat = function (on, bpm) {
+    clearInterval(A._hb); A._hb = null;
+    if (!on) return;
+    const beat = () => A.sfx('heart', { gain: 0.5, lp: 160 });
+    beat();
+    A._hb = setInterval(beat, 60000 / (bpm || 62));
+  };
+  A.stinger = function () {
+    A.sfx('swell', { gain: 0.5, lp: 2400 });
+    A.sfx('boom', { gain: 0.9, delay: 2.15, wet: 0.4 });
+  };
 })();
