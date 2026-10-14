@@ -615,4 +615,33 @@
     A.sfx('swell', { gain: 0.5, lp: 2400 });
     A.sfx('boom', { gain: 0.9, delay: 2.15, wet: 0.4 });
   };
+
+  /* ---------- ambience ---------- */
+  let ambTimer = null;
+  function ambience() {
+    const r = Math.random();
+    if (r < 0.32) A.sfx('creak', { gain: U.rand(0.25, 0.5), pan: U.rand(-0.8, 0.8), wet: 0.6, bus: 'room', rate: U.rand(0.8, 1.2) });
+    else if (r < 0.55) A.sfx('rumble', { gain: U.rand(0.08, 0.16), lp: 220, pan: -0.5, bus: 'room' });
+    else if (r < 0.7) A.sfx('pipe', { gain: U.rand(0.05, 0.1), pan: U.rand(-0.6, 0.6), wet: 0.8, lp: 1200, bus: 'room', rate: U.rand(0.8, 1.1) });
+    if (A._wbp) { set(A._wbp.frequency, U.rand(260, 620), 1.5); set(windGain.gain, U.rand(0.008, 0.05), 1.8); }
+    ambTimer = setTimeout(ambience, U.rand(9000, 26000));
+  }
+
+  /* ---------- lifecycle ---------- */
+  A.init = function () {
+    if (ctx) return;
+    ctx = new (window.AudioContext || window.webkitAudioContext)();
+    A.ctx = ctx;
+    synthBank();
+    loadVoices();
+    buildGraph();
+    setInterval(tick, 25);
+    ambTimer = setTimeout(ambience, 6000);
+    A.ready = true;
+  };
+  A.resume = function () { if (ctx && ctx.state !== 'running') ctx.resume(); };
+  A.now = () => (ctx ? ctx.currentTime : 0);
+  A.clipLen = name => (BUF[name] ? BUF[name].duration : 0);
+
+  window.AudioEngine = A;
 })();
