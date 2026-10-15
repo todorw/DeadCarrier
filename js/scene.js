@@ -61,4 +61,48 @@
     }
     return c;
   }
+  /* cheap fractal value noise as a canvas */
+  function fbm(w, h, seed, octs) {
+    const c = mk(w, h), g = c.getContext('2d');
+    const r = U.seeded(seed);
+    g.fillStyle = '#808080'; g.fillRect(0, 0, w, h);
+    g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
+    for (const [cell, a] of octs) {
+      const sw = Math.max(2, Math.ceil(w / cell)), sh = Math.max(2, Math.ceil(h / cell));
+      const s = mk(sw, sh), sg = s.getContext('2d'), id = sg.createImageData(sw, sh);
+      for (let i = 0; i < sw * sh; i++) { const v = r() * 255; id.data[i * 4] = id.data[i * 4 + 1] = id.data[i * 4 + 2] = v; id.data[i * 4 + 3] = 255; }
+      sg.putImageData(id, 0, 0);
+      g.globalAlpha = a; g.drawImage(s, 0, 0, w, h);
+    }
+    g.globalAlpha = 1;
+    return c;
+  }
+  function screw(g, x, y, r) {
+    g.fillStyle = rad(g, x - r * 0.3, y - r * 0.3, 0, r * 1.3, [[0, '#8a8a88'], [1, '#2a2a2a']]);
+    g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill();
+    g.strokeStyle = 'rgba(0,0,0,.7)'; g.lineWidth = 1;
+    g.beginPath(); g.moveTo(x - r * 0.7, y - r * 0.2); g.lineTo(x + r * 0.7, y + r * 0.2); g.stroke();
+  }
+  function knob(g, x, y, r, ang, big) {
+    // shadow
+    g.fillStyle = 'rgba(0,0,0,.55)'; g.beginPath(); g.ellipse(x + r * 0.12, y + r * 0.2, r * 1.05, r * 1.02, 0, 0, Math.PI * 2); g.fill();
+    // skirt
+    g.fillStyle = rad(g, x - r * 0.3, y - r * 0.4, r * 0.1, r * 1.1, [[0, '#4a4a4a'], [0.7, '#1c1c1c'], [1, '#0c0c0c']]);
+    g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill();
+    // knurl
+    const n = big ? 56 : 28;
+    g.strokeStyle = 'rgba(255,255,255,.07)'; g.lineWidth = big ? 1.4 : 1;
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * Math.PI * 2 + ang;
+      g.beginPath(); g.moveTo(x + Math.cos(a) * r * 0.86, y + Math.sin(a) * r * 0.86); g.lineTo(x + Math.cos(a) * r * 0.99, y + Math.sin(a) * r * 0.99); g.stroke();
+    }
+    // cap
+    g.fillStyle = rad(g, x - r * 0.25, y - r * 0.35, 0, r * 0.85, [[0, '#5d5d5b'], [0.55, '#2b2b2b'], [1, '#141414']]);
+    g.beginPath(); g.arc(x, y, r * 0.78, 0, Math.PI * 2); g.fill();
+    g.strokeStyle = 'rgba(255,255,255,.08)'; g.lineWidth = 1; g.beginPath(); g.arc(x, y, r * 0.78, Math.PI * 1.1, Math.PI * 1.7); g.stroke();
+    // indicator
+    g.strokeStyle = '#d8d2c4'; g.lineWidth = big ? 3 : 2; g.lineCap = 'round';
+    g.beginPath(); g.moveTo(x + Math.cos(ang) * r * 0.35, y + Math.sin(ang) * r * 0.35); g.lineTo(x + Math.cos(ang) * r * 0.72, y + Math.sin(ang) * r * 0.72); g.stroke();
+    g.lineCap = 'butt';
+  }
 })();
