@@ -27,4 +27,38 @@
   let smoke = [];
   let t0 = performance.now();
   let view = { s: 1, ox: 0, oy: 0, dx: 0, dy: 0 };
+
+  /* ---------------- small drawing helpers ---------------- */
+  function rr(g, x, y, w, h, r) {
+    g.beginPath();
+    g.moveTo(x + r, y); g.lineTo(x + w - r, y); g.quadraticCurveTo(x + w, y, x + w, y + r);
+    g.lineTo(x + w, y + h - r); g.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+    g.lineTo(x + r, y + h); g.quadraticCurveTo(x, y + h, x, y + h - r);
+    g.lineTo(x, y + r); g.quadraticCurveTo(x, y, x + r, y); g.closePath();
+  }
+  function lin(g, x0, y0, x1, y1, stops) {
+    const gr = g.createLinearGradient(x0, y0, x1, y1);
+    for (const [o, c] of stops) gr.addColorStop(o, c);
+    return gr;
+  }
+  function rad(g, x, y, r0, r1, stops) {
+    const gr = g.createRadialGradient(x, y, r0, x, y, r1);
+    for (const [o, c] of stops) gr.addColorStop(o, c);
+    return gr;
+  }
+  function mk(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; }
+  function shrink(x, k) { return VPX + (x - VPX) * k; }
+  function rotRect(o) {
+    const c = Math.cos(o.rot), s = Math.sin(o.rot), hw = o.w / 2, hh = o.h / 2;
+    return [[-hw, -hh], [hw, -hh], [hw, hh], [-hw, hh]].map(([x, y]) => [o.cx + x * c - y * s, o.cy + x * s + y * c]);
+  }
+  function poly(g, pts) { g.beginPath(); g.moveTo(pts[0][0], pts[0][1]); for (let i = 1; i < pts.length; i++) g.lineTo(pts[i][0], pts[i][1]); g.closePath(); }
+  function inPoly(x, y, pts) {
+    let c = false;
+    for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
+      const [xi, yi] = pts[i], [xj, yj] = pts[j];
+      if (((yi > y) !== (yj > y)) && (x < (xj - xi) * (y - yi) / (yj - yi) + xi)) c = !c;
+    }
+    return c;
+  }
 })();
