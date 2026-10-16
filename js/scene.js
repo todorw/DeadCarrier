@@ -303,4 +303,60 @@
       g.fillStyle = 'rgba(255,255,255,.05)'; g.fillRect(1228, yy + 6, 120, 1);
     }
   }
+  function drawTxPlate(g, open) {
+    if (!open) {
+      rr(g, 836, 386, 100, 58, 3); g.fillStyle = '#3e3f41'; g.fill();
+      g.strokeStyle = 'rgba(0,0,0,.6)'; g.lineWidth = 1.5; g.stroke();
+      for (const [sx, sy] of [[844, 394], [928, 394], [844, 436], [928, 436]]) screw(g, sx, sy, 3.2);
+      g.save(); g.translate(886, 416); g.rotate(-0.05);
+      g.fillStyle = '#d4c9a8'; g.fillRect(-40, -10, 80, 20);
+      g.fillStyle = '#2b2622'; g.font = '600 15px "Caveat", cursive'; g.textAlign = 'center';
+      const tw = g.measureText('НЕ ОТВЕЧАТЬ').width;
+      if (tw > 74) { g.save(); g.scale(74 / tw, 1); g.fillText('НЕ ОТВЕЧАТЬ', 0, 5); g.restore(); } else g.fillText('НЕ ОТВЕЧАТЬ', 0, 5);
+      g.restore();
+    } else {
+      rr(g, 836, 386, 100, 58, 3); g.fillStyle = '#0b0b0b'; g.fill();
+      g.fillStyle = '#5a5a58'; g.fillRect(848, 398, 20, 34);
+      g.fillStyle = '#c9c1ad'; g.font = '600 8px "IBM Plex Mono", monospace'; g.textAlign = 'center'; g.fillText('ПРД', 906, 400);
+      g.fillStyle = '#2a2a2a'; g.beginPath(); g.arc(906, 420, 13, 0, Math.PI * 2); g.fill();
+      g.fillStyle = '#7d1610'; g.beginPath(); g.arc(906, 420, 10, 0, Math.PI * 2); g.fill();
+    }
+  }
+
+  function drawClock(g) {
+    const x = 640, y = 538, w = 140, h = 56;
+    poly(g, [[x, y], [x + w, y], [shrink(x + w, 0.985), y - 10], [shrink(x, 0.985), y - 10]]); g.fillStyle = '#1e1e1f'; g.fill();
+    rr(g, x, y, w, h, 5); g.fillStyle = lin(g, 0, y, 0, y + h, [[0, '#2a2a2b'], [1, '#1a1a1a']]); g.fill();
+    rr(g, x + 12, y + 10, w - 24, h - 22, 3); g.fillStyle = '#140707'; g.fill();
+    g.fillStyle = '#7b756a'; g.font = '500 7px "IBM Plex Mono", monospace'; g.textAlign = 'left'; g.fillText('ЭЛЕКТРОНИКА', x + 14, y + h - 3);
+  }
+
+  function drawPhone(g) {
+    // body (dark bakelite)
+    poly(g, [[335, 690], [565, 690], [540, 598], [360, 598]]);
+    g.fillStyle = lin(g, 0, 598, 0, 690, [[0, '#262627'], [1, '#121212']]); g.fill();
+    poly(g, [[360, 598], [540, 598], [528, 584], [372, 584]]); g.fillStyle = '#1e1e1f'; g.fill();
+    // dial
+    g.save(); g.translate(450, 646); g.scale(1, 0.62);
+    g.fillStyle = '#0c0c0c'; g.beginPath(); g.arc(0, 0, 52, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#8f897c'; g.beginPath(); g.arc(0, 0, 50, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#121212';
+    for (let i = 0; i < 10; i++) { const a = -Math.PI * 0.35 + i * 0.52; g.beginPath(); g.arc(Math.cos(a) * 36, Math.sin(a) * 36, 8.5, 0, Math.PI * 2); g.fill(); }
+    g.fillStyle = '#d9d2c2'; g.beginPath(); g.arc(0, 0, 18, 0, Math.PI * 2); g.fill();
+    g.restore();
+    // cord
+    g.strokeStyle = '#0e0e0e'; g.lineWidth = 5;
+    g.beginPath(); g.moveTo(335, 660);
+    for (let i = 0; i < 18; i++) g.quadraticCurveTo(320 - i * 6, 670 + (i % 2 ? -10 : 10), 314 - i * 6.5, 676 + i * 3);
+    g.stroke();
+  }
+  function drawHandset(g, dx, dy) {
+    g.save(); g.translate(dx, dy);
+    g.fillStyle = '#151516';
+    g.beginPath(); g.ellipse(368, 578, 34, 16, -0.08, 0, Math.PI * 2); g.fill();
+    g.beginPath(); g.ellipse(532, 576, 34, 16, 0.08, 0, Math.PI * 2); g.fill();
+    rr(g, 372, 562, 160, 18, 9); g.fill();
+    g.fillStyle = 'rgba(190,200,215,.10)'; rr(g, 380, 563, 140, 3, 2); g.fill();
+    g.restore();
+  }
 })();
