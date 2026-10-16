@@ -105,4 +105,112 @@
     g.beginPath(); g.moveTo(x + Math.cos(ang) * r * 0.35, y + Math.sin(ang) * r * 0.35); g.lineTo(x + Math.cos(ang) * r * 0.72, y + Math.sin(ang) * r * 0.72); g.stroke();
     g.lineCap = 'butt';
   }
+
+  /* ---------------- static albedo ---------------- */
+  function buildAlbedo() {
+    albedo = mk(W, H);
+    const g = albedo.getContext('2d');
+
+    // wall
+    g.fillStyle = '#3d3b37'; g.fillRect(0, 0, W, 610);
+    const wn = fbm(480, 160, 11, [[40, 0.6], [12, 0.3], [3, 0.25]]);
+    g.globalCompositeOperation = 'overlay'; g.globalAlpha = 0.55; g.drawImage(wn, 0, 0, W, 610);
+    g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1;
+    // faded wallpaper: thin vertical stripes with a small diamond motif
+    g.globalAlpha = 0.05;
+    for (let x = 0; x < W; x += 46) { g.fillStyle = '#c9c2b0'; g.fillRect(x, 0, 2, 610); for (let y = 20; y < 610; y += 60) { g.beginPath(); g.moveTo(x + 23, y - 6); g.lineTo(x + 29, y); g.lineTo(x + 23, y + 6); g.lineTo(x + 17, y); g.fill(); } }
+    g.globalAlpha = 1;
+    // damp stains
+    const r = U.seeded(7);
+    for (let i = 0; i < 14; i++) {
+      const x = r() * W, y = r() * 520, s = 40 + r() * 190;
+      g.fillStyle = rad(g, x, y, 0, s, [[0, 'rgba(40,30,18,.22)'], [0.7, 'rgba(40,30,18,.08)'], [1, 'rgba(40,30,18,0)']]);
+      g.fillRect(x - s, y - s, s * 2, s * 2);
+    }
+    // water streaks below the sill
+    for (let i = 0; i < 18; i++) {
+      const x = 180 + r() * 600, y0 = 530, len = 30 + r() * 70;
+      g.strokeStyle = 'rgba(25,20,14,' + (0.08 + r() * 0.12) + ')'; g.lineWidth = 1 + r() * 3;
+      g.beginPath(); g.moveTo(x, y0); g.lineTo(x + (r() - 0.5) * 6, y0 + len); g.stroke();
+    }
+    // junction shadow
+    g.fillStyle = lin(g, 0, 540, 0, 606, [[0, 'rgba(0,0,0,0)'], [1, 'rgba(0,0,0,.55)']]); g.fillRect(0, 540, W, 70);
+
+    // calendar (December 1991, never turned)
+    drawCalendar(g);
+
+    // window frame
+    g.fillStyle = '#7d7b75'; g.fillRect(170, 40, 600, 480);
+    g.fillStyle = 'rgba(0,0,0,.25)'; g.fillRect(170, 40, 600, 6);
+    g.strokeStyle = 'rgba(0,0,0,.4)'; g.lineWidth = 2; g.strokeRect(184, 54, 572, 452);
+    // chipped paint
+    for (let i = 0; i < 40; i++) { g.fillStyle = 'rgba(60,50,40,' + (0.2 + r() * 0.4) + ')'; const x = 170 + r() * 600, y = 40 + r() * 480; g.fillRect(x, y, 2 + r() * 8, 1 + r() * 4); }
+    // pane hole
+    g.globalCompositeOperation = 'destination-out';
+    g.fillStyle = '#000';
+    g.fillRect(PANE.x, PANE.y, PANE.w, PANE.h);
+    g.globalCompositeOperation = 'source-over';
+    // mullion + transom (backlit: dark)
+    g.fillStyle = '#1b1b1c';
+    g.fillRect(462, PANE.y, 16, PANE.h);
+    g.fillRect(PANE.x, 188, PANE.w, 14);
+    g.fillStyle = 'rgba(160,170,180,.10)'; g.fillRect(462, PANE.y, 2, PANE.h); g.fillRect(PANE.x, 188, PANE.w, 2);
+    // latch
+    g.fillStyle = '#2a2a2a'; g.fillRect(452, 330, 36, 10);
+    // sill
+    g.fillStyle = '#8a8780'; g.fillRect(150, 494, 640, 26);
+    g.fillStyle = '#5e5c57'; g.fillRect(146, 518, 648, 12);
+    g.fillStyle = 'rgba(0,0,0,.35)'; g.fillRect(146, 530, 648, 10);
+    // a dead plant on the sill
+    g.fillStyle = '#2d2622'; poly(g, [[640, 494], [700, 494], [692, 462], [648, 462]]); g.fill();
+    g.strokeStyle = '#1b1712'; g.lineWidth = 2;
+    for (let i = 0; i < 6; i++) { g.beginPath(); g.moveTo(670, 462); g.quadraticCurveTo(670 + (r() - 0.5) * 60, 430, 670 + (r() - 0.5) * 70, 400 + r() * 30); g.stroke(); }
+
+    // antenna wire to the transom
+    g.strokeStyle = 'rgba(20,20,20,.9)'; g.lineWidth = 2;
+    g.beginPath(); g.moveTo(838, 340); g.quadraticCurveTo(780, 200, 744, 120); g.stroke();
+    g.fillStyle = '#c8c0a8'; g.fillRect(740, 116, 8, 8);
+
+    // desk
+    poly(g, [[30, 604], [1890, 604], [2400, 1080], [-480, 1080]]);
+    g.fillStyle = '#3f352d'; g.fill();
+    g.save(); g.clip();
+    const dn = fbm(300, 220, 23, [[30, 0.5], [8, 0.3], [2, 0.2]]);
+    g.globalCompositeOperation = 'overlay'; g.globalAlpha = 0.5; g.drawImage(dn, 0, 604, W, 476);
+    g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1;
+    for (let i = 0; i < 160; i++) {
+      const u = r();
+      const x0 = shrink(-480 + u * 2880, 1) , xb = VPX + (x0 - VPX) * 0.38;
+      g.strokeStyle = (r() < 0.5 ? 'rgba(20,14,10,' : 'rgba(110,95,80,') + (0.04 + r() * 0.08) + ')';
+      g.lineWidth = 0.6 + r() * 1.6;
+      g.beginPath(); g.moveTo(xb, 604);
+      g.bezierCurveTo(U.lerp(xb, x0, 0.33) + (r() - 0.5) * 20, 760, U.lerp(xb, x0, 0.66) + (r() - 0.5) * 30, 920, x0, 1080);
+      g.stroke();
+    }
+    // scratches + rings from glasses
+    for (let i = 0; i < 30; i++) { g.strokeStyle = 'rgba(150,135,115,' + (0.05 + r() * 0.08) + ')'; g.lineWidth = 0.7; const x = r() * W, y = 640 + r() * 420; g.beginPath(); g.moveTo(x, y); g.lineTo(x + (r() - 0.5) * 80, y + (r() - 0.5) * 12); g.stroke(); }
+    g.strokeStyle = 'rgba(20,12,8,.18)'; g.lineWidth = 3; g.beginPath(); g.ellipse(1420, 1000, 60, 20, 0, 0, Math.PI * 2); g.stroke();
+    g.restore();
+    g.fillStyle = 'rgba(150,135,115,.25)'; g.fillRect(30, 603, 1860, 2);
+
+    // contact shadows
+    const shadow = (cx, cy, rx, ry, a) => { g.fillStyle = rad(g, 0, 0, 0, 1, [[0, 'rgba(0,0,0,' + a + ')'], [1, 'rgba(0,0,0,0)']]); g.save(); g.translate(cx, cy); g.scale(rx, ry); g.beginPath(); g.arc(0, 0, 1, 0, Math.PI * 2); g.fill(); g.restore(); };
+    shadow(1100, 600, 330, 40, 0.75);
+    shadow(450, 690, 150, 26, 0.7);
+    shadow(710, 596, 90, 14, 0.6);
+    shadow(1495, 644, 120, 18, 0.6);
+    shadow(1665, 700, 120, 30, 0.7);
+    shadow(1505, 965, 75, 22, 0.55);
+
+    drawPhone(g);
+    drawClock(g);
+    drawRadio(g);
+    drawRecorder(g);
+    drawAshtray(g);
+    drawFolder(g);
+    drawPad(g);
+    drawNotepad(g);
+    drawMug(g);
+    drawLamp(g);
+  }
 })();
