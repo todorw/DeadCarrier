@@ -423,4 +423,77 @@
     g.fillText('ЭКЗ. № 2', 0, h / 2 - 22);
     g.restore();
   }
+
+  function drawNotepad(g) {
+    g.save(); g.translate(NOTEPAD.cx, NOTEPAD.cy); g.rotate(NOTEPAD.rot);
+    const w = NOTEPAD.w, h = NOTEPAD.h;
+    g.fillStyle = 'rgba(0,0,0,.4)'; g.fillRect(-w / 2 + 8, -h / 2 + 12, w, h);
+    g.fillStyle = '#d9d2c0'; g.fillRect(-w / 2 + 3, -h / 2 + 4, w, h);
+    g.fillStyle = '#ebe5d4'; g.fillRect(-w / 2, -h / 2, w, h);
+    // squared paper
+    g.strokeStyle = 'rgba(90,120,150,.22)'; g.lineWidth = 1;
+    for (let x = -w / 2 + 10; x < w / 2; x += 16) { g.beginPath(); g.moveTo(x, -h / 2 + 26); g.lineTo(x, h / 2); g.stroke(); }
+    for (let y = -h / 2 + 26; y < h / 2; y += 16) { g.beginPath(); g.moveTo(-w / 2, y); g.lineTo(w / 2, y); g.stroke(); }
+    g.strokeStyle = 'rgba(180,60,50,.35)'; g.beginPath(); g.moveTo(w / 2 - 50, -h / 2 + 26); g.lineTo(w / 2 - 50, h / 2); g.stroke();
+    // spiral
+    for (let x = -w / 2 + 20; x < w / 2 - 10; x += 22) {
+      g.fillStyle = '#151515'; g.beginPath(); g.arc(x, -h / 2 + 12, 4, 0, Math.PI * 2); g.fill();
+      g.strokeStyle = '#9a9a98'; g.lineWidth = 2.2; g.beginPath(); g.arc(x, -h / 2 + 6, 7, Math.PI * 0.15, Math.PI * 0.95); g.stroke();
+    }
+    g.restore();
+    // pencil (red)
+    g.save(); g.translate(1338, 860); g.rotate(1.43 + 0.08);
+    g.fillStyle = 'rgba(0,0,0,.45)'; g.fillRect(-130, 6, 260, 10);
+    g.fillStyle = '#8f1d16'; g.fillRect(-120, -5, 230, 11);
+    g.fillStyle = '#b52a20'; g.fillRect(-120, -5, 230, 3);
+    g.fillStyle = '#d8c6a0'; poly(g, [[110, -5], [134, 0], [110, 6]]); g.fill();
+    g.fillStyle = '#2a2a2a'; poly(g, [[126, -2], [134, 0], [126, 3]]); g.fill();
+    g.restore();
+  }
+
+  function drawMug(g) {
+    const cx = 1505, top = 868, r = 52, hgt = 92;
+    g.fillStyle = lin(g, cx - r, 0, cx + r, 0, [[0, '#9c9a94'], [0.35, '#e9e6de'], [0.7, '#cfccc4'], [1, '#7e7c77']]);
+    g.beginPath(); g.moveTo(cx - r, top); g.lineTo(cx - r, top + hgt); g.ellipse(cx, top + hgt, r, 15, 0, Math.PI, 0, true); g.lineTo(cx + r, top); g.closePath(); g.fill();
+    // handle
+    g.strokeStyle = '#bdbab2'; g.lineWidth = 10; g.beginPath(); g.ellipse(cx + r + 14, top + 44, 18, 26, 0, -Math.PI / 2, Math.PI / 2); g.stroke();
+    // rim + tea
+    g.fillStyle = '#1c1c1c'; g.beginPath(); g.ellipse(cx, top, r, 15, 0, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#2e1d10'; g.beginPath(); g.ellipse(cx, top + 4, r - 5, 11, 0, 0, Math.PI * 2); g.fill();
+    // chip in the enamel
+    g.fillStyle = '#3a3836'; g.beginPath(); g.ellipse(cx - 30, top + 6, 5, 3, 0.4, 0, Math.PI * 2); g.fill();
+    // a red star, half worn off
+    g.fillStyle = 'rgba(150,30,22,.55)'; star(g, cx + 6, top + 50, 13);
+  }
+  function star(g, x, y, r) {
+    g.beginPath();
+    for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, rr2 = i % 2 ? r * 0.42 : r; g.lineTo(x + Math.cos(a) * rr2, y + Math.sin(a) * rr2); }
+    g.closePath(); g.fill();
+  }
+
+  function drawLamp(g) {
+    // base
+    g.fillStyle = '#0e0e0e'; g.beginPath(); g.ellipse(1665, 690, 98, 28, 0, 0, Math.PI * 2); g.fill();
+    g.fillStyle = lin(g, 1570, 0, 1760, 0, [[0, '#1a1a1a'], [0.4, '#3a3a3a'], [1, '#121212']]);
+    g.beginPath(); g.ellipse(1665, 682, 94, 25, 0, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#222'; g.beginPath(); g.ellipse(1665, 672, 26, 10, 0, 0, Math.PI * 2); g.fill();
+    // arms
+    g.lineCap = 'round';
+    g.strokeStyle = '#141414'; g.lineWidth = 12;
+    g.beginPath(); g.moveTo(1665, 670); g.lineTo(1748, 420); g.lineTo(1588, 288); g.stroke();
+    g.strokeStyle = 'rgba(200,190,170,.18)'; g.lineWidth = 2;
+    g.beginPath(); g.moveTo(1660, 668); g.lineTo(1743, 418); g.lineTo(1585, 284); g.stroke();
+    // springs
+    g.strokeStyle = '#2a2a2a'; g.lineWidth = 2;
+    for (let i = 0; i < 16; i++) { const t = i / 16, x = U.lerp(1680, 1755, t), y = U.lerp(640, 450, t); g.beginPath(); g.ellipse(x, y, 5, 2.5, -1.2, 0, Math.PI * 2); g.stroke(); }
+    g.fillStyle = '#1f1f1f'; g.beginPath(); g.arc(1748, 420, 11, 0, Math.PI * 2); g.fill();
+    g.lineCap = 'butt';
+    // shade: truncated cone opening down-left
+    g.save(); g.translate(1520, 318); g.rotate(-0.42);
+    g.fillStyle = lin(g, -90, 0, 90, 0, [[0, '#0b0b0b'], [0.45, '#2c2c2c'], [0.7, '#3b3b3b'], [1, '#101010']]);
+    g.beginPath(); g.moveTo(-28, -66); g.lineTo(28, -66); g.lineTo(92, 30); g.lineTo(-92, 30); g.closePath(); g.fill();
+    g.fillStyle = '#1b1b1b'; g.beginPath(); g.ellipse(0, -66, 28, 8, 0, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#131313'; g.beginPath(); g.ellipse(0, 30, 92, 24, 0, 0, Math.PI * 2); g.fill();
+    g.restore();
+  }
 })();
