@@ -213,4 +213,94 @@
     drawMug(g);
     drawLamp(g);
   }
+
+  function drawCalendar(g) {
+    g.save();
+    g.translate(885, 104); g.rotate(0.02);
+    g.fillStyle = 'rgba(0,0,0,.45)'; g.fillRect(-58, 8, 130, 196);
+    g.fillStyle = '#b9b2a2'; g.fillRect(-64, 0, 128, 190);
+    g.fillStyle = '#8f2a22'; g.fillRect(-64, 0, 128, 26);
+    g.fillStyle = '#e9e2d0'; g.font = '600 13px "IBM Plex Mono", monospace'; g.textAlign = 'center';
+    g.fillText('ДЕКАБРЬ 1991', 0, 18);
+    g.fillStyle = '#2b2622'; g.font = '500 9px "IBM Plex Mono", monospace';
+    const days = ['П', 'В', 'С', 'Ч', 'П', 'С', 'В'];
+    days.forEach((d, i) => g.fillText(d, -51 + i * 17, 42));
+    let day = 1;
+    for (let row = 0; row < 6 && day <= 31; row++) {
+      for (let col = 0; col < 7 && day <= 31; col++) {
+        if (row === 0 && col < 6) continue; // 1 Dec 1991 was a Sunday
+        const x = -51 + col * 17, y = 60 + row * 22;
+        g.fillStyle = '#2b2622'; g.fillText(String(day), x, y);
+        if (day < 26) { g.strokeStyle = 'rgba(40,36,34,.75)'; g.lineWidth = 1.2; g.beginPath(); g.moveTo(x - 6, y - 8); g.lineTo(x + 6, y + 2); g.stroke(); }
+        if (day === 26) { g.strokeStyle = '#b3201a'; g.lineWidth = 1.6; g.beginPath(); g.ellipse(x, y - 3, 9, 8, 0, 0, Math.PI * 2); g.stroke(); }
+        day++;
+      }
+    }
+    g.restore();
+    g.fillStyle = '#222'; g.beginPath(); g.arc(885, 100, 3, 0, Math.PI * 2); g.fill();
+  }
+
+  function drawRadio(g) {
+    const { x, y, w, h } = RADIO;
+    // top face
+    poly(g, [[x, y], [x + w, y], [shrink(x + w, 0.975), y - 24], [shrink(x, 0.975), y - 24]]);
+    g.fillStyle = lin(g, 0, y - 24, 0, y, [[0, '#1d1e1f'], [1, '#2b2c2e']]); g.fill();
+    // ventilation slots on top
+    g.strokeStyle = 'rgba(0,0,0,.6)'; g.lineWidth = 2;
+    for (let i = 0; i < 18; i++) { const sx = x + 330 + i * 11; g.beginPath(); g.moveTo(sx, y - 6); g.lineTo(sx + 2, y - 18); g.stroke(); }
+    // body
+    g.fillStyle = lin(g, 0, y, 0, y + h, [[0, '#2d2e30'], [1, '#202122']]); g.fillRect(x, y, w, h);
+    g.fillStyle = 'rgba(255,255,255,.05)'; g.fillRect(x, y, w, 2);
+    // faceplate
+    rr(g, x + 14, y + 12, w - 28, h - 26, 6);
+    g.fillStyle = lin(g, x, y, x + w, y + h, [[0, '#353638'], [1, '#28292b']]); g.fill();
+    g.strokeStyle = 'rgba(0,0,0,.6)'; g.lineWidth = 2; g.stroke();
+    const fn = fbm(140, 60, 31, [[10, 0.5], [3, 0.4]]);
+    g.save(); rr(g, x + 14, y + 12, w - 28, h - 26, 6); g.clip();
+    g.globalCompositeOperation = 'overlay'; g.globalAlpha = 0.35; g.drawImage(fn, x, y, w, h); g.restore();
+    g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1;
+    screw(g, x + 26, y + 24, 5); screw(g, x + w - 26, y + 24, 5); screw(g, x + 26, y + h - 26, 5); screw(g, x + w - 26, y + h - 26, 5);
+    // feet
+    g.fillStyle = '#0d0d0d'; g.fillRect(x + 20, y + h, 40, 6); g.fillRect(x + w - 60, y + h, 40, 6);
+
+    // model plate
+    g.fillStyle = '#bdb6a5'; g.font = '600 12px "IBM Plex Mono", monospace'; g.textAlign = 'left';
+    g.fillText('ИВОЛГА', 1004, 388);
+    g.fillStyle = '#8c8578'; g.font = '500 10px "IBM Plex Mono", monospace'; g.fillText('Р-417 · КВ', 1060, 388);
+
+    // dial window bezel (glass drawn dark; glow is emissive)
+    g.fillStyle = '#121213';
+    g.beginPath(); g.arc(DIAL.cx, DIAL.cy, DIAL.r1 + 6, DIAL.a0 - 0.04, DIAL.a1 + 0.04); g.arc(DIAL.cx, DIAL.cy, DIAL.r0 - 6, DIAL.a1 + 0.04, DIAL.a0 - 0.04, true); g.closePath(); g.fill();
+    g.fillStyle = '#2a1110';
+    g.beginPath(); g.arc(DIAL.cx, DIAL.cy, DIAL.r1, DIAL.a0, DIAL.a1); g.arc(DIAL.cx, DIAL.cy, DIAL.r0, DIAL.a1, DIAL.a0, true); g.closePath(); g.fill();
+    g.fillStyle = '#9b9486'; g.font = '500 9px "IBM Plex Mono", monospace'; g.textAlign = 'center';
+    g.fillText('НАСТРОЙКА', DIAL.cx, DIAL.cy + 66);
+
+    // S-meter housing
+    rr(g, 1068, 392, 124, 62, 4); g.fillStyle = '#111'; g.fill();
+    rr(g, 1072, 396, 116, 54, 3); g.fillStyle = '#6b665c'; g.fill();
+    // counter housing
+    rr(g, 1068, 468, 124, 38, 4); g.fillStyle = '#0e0e0e'; g.fill();
+    g.fillStyle = '#9b9486'; g.font = '500 9px "IBM Plex Mono", monospace'; g.textAlign = 'left'; g.fillText('кГц', 1196, 492);
+
+    // small knobs + labels
+    g.fillStyle = '#9b9486'; g.textAlign = 'center'; g.font = '500 8px "IBM Plex Mono", monospace';
+    g.fillText('ТОЧНО', 1100, 578); g.fillText('ГРОМК.', 1160, 578);
+    // power switch plate
+    rr(g, 852, 528, 34, 46, 3); g.fillStyle = '#1a1a1a'; g.fill();
+    g.fillStyle = '#9b9486'; g.fillText('СЕТЬ', 869, 586);
+    // jewel socket
+    g.fillStyle = '#151515'; g.beginPath(); g.arc(869, 508, 9, 0, Math.PI * 2); g.fill();
+
+    // TX plate with Vera's tape
+    drawTxPlate(g, false);
+
+    // speaker grille
+    rr(g, 1214, 388, 148, 190, 5); g.fillStyle = '#1c1d1e'; g.fill();
+    for (let i = 0; i < 15; i++) {
+      const yy = 400 + i * 12;
+      g.fillStyle = '#060606'; rr(g, 1226, yy, 124, 6, 3); g.fill();
+      g.fillStyle = 'rgba(255,255,255,.05)'; g.fillRect(1228, yy + 6, 120, 1);
+    }
+  }
 })();
