@@ -359,4 +359,68 @@
     g.fillStyle = 'rgba(190,200,215,.10)'; rr(g, 380, 563, 140, 3, 2); g.fill();
     g.restore();
   }
+
+  function drawRecorder(g) {
+    const x = 1402, y = 548, w = 186, h = 92;
+    poly(g, [[x, y], [x + w, y], [shrink(x + w, 0.98), y - 16], [shrink(x, 0.98), y - 16]]); g.fillStyle = '#3a3a39'; g.fill();
+    // piano keys on top edge
+    for (let i = 0; i < 6; i++) { const kx = shrink(x + 14 + i * 26, 0.99); g.fillStyle = i === 0 ? '#5b1d18' : '#202020'; rr(g, kx, y - 13, 22, 9, 2); g.fill(); }
+    rr(g, x, y, w, h, 6); g.fillStyle = lin(g, 0, y, 0, y + h, [[0, '#4a4a48'], [1, '#2c2c2b']]); g.fill();
+    rr(g, x + 26, y + 16, 104, 56, 4); g.fillStyle = '#0c0c0c'; g.fill();
+    g.fillStyle = '#6d6a62'; rr(g, x + 32, y + 22, 92, 44, 3); g.fill();
+    g.fillStyle = '#1a1a1a'; g.beginPath(); g.arc(x + 56, y + 44, 12, 0, Math.PI * 2); g.arc(x + 100, y + 44, 12, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#9b9486'; g.font = '500 8px "IBM Plex Mono", monospace'; g.textAlign = 'left'; g.fillText('ЭЛЕКТРОНИКА-302', x + 26, y + 86);
+    for (let i = 0; i < 6; i++) { g.fillStyle = '#151515'; g.fillRect(x + 142, y + 18 + i * 9, 32, 4); }
+  }
+
+  function drawAshtray(g) {
+    g.save(); g.translate(1310, 700);
+    g.fillStyle = 'rgba(0,0,0,.5)'; g.beginPath(); g.ellipse(6, 8, 58, 18, 0, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#5d6264'; g.beginPath(); g.ellipse(0, 0, 54, 18, 0, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#25282a'; g.beginPath(); g.ellipse(0, -2, 40, 11, 0, 0, Math.PI * 2); g.fill();
+    g.fillStyle = 'rgba(220,230,235,.15)'; g.beginPath(); g.ellipse(-12, -8, 30, 4, 0, 0, Math.PI * 2); g.fill();
+    // cigarette
+    g.rotate(-0.25);
+    g.fillStyle = '#d9d3c4'; g.fillRect(-10, -6, 54, 5);
+    g.fillStyle = '#b8955c'; g.fillRect(-10, -6, 14, 5);
+    g.fillStyle = '#4b4743'; g.fillRect(44, -6, 6, 5);
+    g.restore();
+    g.fillStyle = 'rgba(120,120,115,.5)'; for (let i = 0; i < 6; i++) g.fillRect(1290 + i * 5, 698 + (i % 2) * 2, 3, 2);
+  }
+
+  function drawFolder(g) {
+    g.save(); g.translate(FOLDER.cx, FOLDER.cy); g.rotate(FOLDER.rot);
+    const w = FOLDER.w, h = FOLDER.h;
+    g.fillStyle = 'rgba(0,0,0,.5)'; g.fillRect(-w / 2 + 8, -h / 2 + 10, w, h);
+    // papers sticking out
+    g.fillStyle = '#d6cfbd'; g.save(); g.rotate(0.03); g.fillRect(-w / 2 + 12, -h / 2 - 10, w - 30, h); g.restore();
+    g.fillStyle = '#cbc3ae'; g.save(); g.rotate(-0.025); g.fillRect(-w / 2 + 20, -h / 2 - 4, w - 50, h); g.restore();
+    g.fillStyle = '#a58d63'; g.fillRect(-w / 2, -h / 2, w, h);
+    const fn = fbm(100, 70, 51, [[12, 0.5], [3, 0.4]]);
+    g.globalCompositeOperation = 'overlay'; g.globalAlpha = 0.4; g.drawImage(fn, -w / 2, -h / 2, w, h); g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1;
+    g.fillStyle = '#3b2e1e'; g.font = '700 22px "IBM Plex Mono", monospace'; g.textAlign = 'left';
+    g.fillText('ДЕЛО №', -w / 2 + 34, -h / 2 + 56);
+    g.strokeStyle = '#3b2e1e'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(-w / 2 + 130, -h / 2 + 58); g.lineTo(w / 2 - 40, -h / 2 + 58); g.stroke();
+    g.font = '500 13px "IBM Plex Mono", monospace';
+    g.fillText('НАЧАТО ________', -w / 2 + 34, -h / 2 + 100); g.fillText('ОКОНЧЕНО ______', -w / 2 + 34, -h / 2 + 124);
+    g.font = '600 26px "Caveat", cursive'; g.fillStyle = '#26303f'; g.fillText('В. Соколова', -w / 2 + 160, -h / 2 + 50);
+    // tie
+    g.strokeStyle = '#6e1c16'; g.lineWidth = 3; g.beginPath(); g.moveTo(w / 2 - 6, 0); g.quadraticCurveTo(w / 2 + 40, 30, w / 2 + 20, 70); g.stroke();
+    g.restore();
+  }
+
+  function drawPad(g) {
+    g.save(); g.translate(PAD.cx, PAD.cy); g.rotate(PAD.rot);
+    const w = PAD.w, h = PAD.h;
+    g.fillStyle = 'rgba(0,0,0,.55)'; g.fillRect(-w / 2 + 6, -h / 2 + 8, w, h);
+    g.fillStyle = '#e8e0cb'; g.fillRect(-w / 2 + 4, -h / 2 + 4, w - 2, h - 2);
+    g.fillStyle = '#5c1c17'; g.fillRect(-w / 2, -h / 2, w, h);
+    const fn = fbm(60, 80, 61, [[8, 0.5], [2, 0.4]]);
+    g.globalCompositeOperation = 'overlay'; g.globalAlpha = 0.5; g.drawImage(fn, -w / 2, -h / 2, w, h); g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1;
+    g.fillStyle = '#d8cfb6'; g.fillRect(-w / 2 + 26, -h / 2 + 40, w - 52, 44);
+    g.fillStyle = '#2a1512'; g.font = '700 22px "IBM Plex Mono", monospace'; g.textAlign = 'center'; g.fillText('402', 0, -h / 2 + 72);
+    g.fillStyle = '#c7a98a'; g.font = '500 10px "IBM Plex Mono", monospace'; g.fillText('СЕРИЯ', 0, -h / 2 + 32);
+    g.fillText('ЭКЗ. № 2', 0, h / 2 - 22);
+    g.restore();
+  }
 })();
