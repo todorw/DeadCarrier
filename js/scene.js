@@ -496,4 +496,125 @@
     g.fillStyle = '#131313'; g.beginPath(); g.ellipse(0, 30, 92, 24, 0, 0, Math.PI * 2); g.fill();
     g.restore();
   }
+
+  /* ---------------- window exterior (Block 7) ---------------- */
+  const EXT = { small: null, big: null, wins: [] };
+  function buildExteriorLayers() {
+    // the windows of Block 7 are decided once, so both resolutions agree
+    const r = U.seeded(4711);
+    EXT.wins = [];
+    for (let row = 0; row < 18; row++) {
+      for (let col = 0; col < 7; col++) {
+        const x = 178 + col * 32, y = -15 + row * 26;
+        const red = row === 9 && col === 2;
+        const roll = r();
+        const type = red ? 'red' : roll < 0.09 ? 'warm' : roll < 0.115 ? 'tv' : roll < 0.14 ? 'dim' : 'dark';
+        EXT.wins.push({ x, y, w: 20, h: 14, type, curtain: r(), lamp: r(), bal: r() < 0.25, ph: r() * 6 });
+      }
+    }
+    EXT.small = makeExtSet(1);
+    EXT.big = makeExtSet(3);
+    for (let i = 0; i < 140; i++) snow.push({ x: Math.random() * PANE.w, y: Math.random() * PANE.h, s: 0.6 + Math.random() * 1.8, v: 14 + Math.random() * 26, d: Math.random() * 6 });
+  }
+  function makeExtSet(k) {
+    const r = U.seeded(97);
+    const set = {};
+    // far blocks
+    set.far = mk(PANE.w * k, PANE.h * k);
+    let g = set.far.getContext('2d'); g.scale(k, k);
+    for (let i = 0; i < 9; i++) {
+      const x = r() * PANE.w - 40, w = 50 + r() * 120, top = 230 + r() * 70;
+      g.fillStyle = 'rgb(' + (17 + i) + ',' + (19 + i) + ',' + (22 + i) + ')'; g.fillRect(x, top, w, PANE.h - top);
+      for (let y = top + 6; y < PANE.h; y += 9) for (let xx = x + 4; xx < x + w - 4; xx += 8) if (r() < 0.07) { g.fillStyle = 'rgba(200,180,140,' + (0.25 + r() * 0.3) + ')'; g.fillRect(xx, y, 3, 2); }
+    }
+    // tower body: concrete panels, floor seams, balconies (windows are drawn live)
+    set.tower = mk(PANE.w * k, PANE.h * k);
+    g = set.tower.getContext('2d'); g.scale(k, k);
+    const tx = 168, tw = 236;
+    g.fillStyle = '#131416'; g.fillRect(tx, 0, tw, PANE.h);
+    g.fillStyle = '#0c0d0e'; g.fillRect(tx + tw, 0, 34, PANE.h);
+    const tn = fbm(120 * k, 200 * k, 99, [[16, 0.5], [5, 0.35], [2, 0.3]]);
+    g.globalCompositeOperation = 'overlay'; g.globalAlpha = 0.35; g.drawImage(tn, tx, 0, tw + 34, PANE.h); g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1;
+    for (let row = 0; row < 18; row++) {
+      const y = -20 + row * 26;
+      g.fillStyle = 'rgba(0,0,0,.4)'; g.fillRect(tx, y + 22, tw + 34, 1.2);
+      g.fillStyle = 'rgba(255,255,255,.025)'; g.fillRect(tx, y + 23.2, tw, 0.6);
+      for (let c = 1; c < 4; c++) { g.fillStyle = 'rgba(0,0,0,.18)'; g.fillRect(tx + c * 59, y, 0.7, 26); }
+      for (let col = 0; col < 7; col++) if (r() < 0.18) { g.fillStyle = 'rgba(40,28,18,.25)'; g.fillRect(tx + 14 + col * 32 + r() * 10, y + 19, 0.8, 6 + r() * 10); }
+    }
+    for (const wn of EXT.wins) if (wn.bal) {
+      g.fillStyle = 'rgba(8,9,10,.9)'; g.fillRect(wn.x - 3, wn.y + 13, 26, 1.2);
+      g.strokeStyle = 'rgba(0,0,0,.6)'; g.lineWidth = 0.5;
+      for (let i = 0; i <= 8; i++) { g.beginPath(); g.moveTo(wn.x - 3 + i * 3.25, wn.y + 13); g.lineTo(wn.x - 3 + i * 3.25, wn.y + 19); g.stroke(); }
+      g.fillRect(wn.x - 3, wn.y + 19, 26, 0.8);
+    }
+    // tree
+    set.tree = mk(PANE.w * k, PANE.h * k);
+    g = set.tree.getContext('2d'); g.scale(k, k);
+    const rt = U.seeded(311);
+    g.strokeStyle = '#050506'; g.lineCap = 'round';
+    const branch = (x, y, a, len, wdt, depth) => {
+      if (depth <= 0 || len < 4) return;
+      const x2 = x + Math.cos(a) * len, y2 = y + Math.sin(a) * len;
+      g.lineWidth = wdt; g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo((x + x2) / 2 + (rt() - 0.5) * len * 0.3, (y + y2) / 2, x2, y2); g.stroke();
+      const n = 2 + (rt() < 0.4 ? 1 : 0);
+      for (let i = 0; i < n; i++) branch(x2, y2, a + (rt() - 0.5) * 1.1, len * (0.62 + rt() * 0.18), wdt * 0.66, depth - 1);
+    };
+    branch(70, PANE.h + 30, -Math.PI / 2 + 0.12, 120, 16, 8);
+    branch(520, PANE.h + 40, -Math.PI / 2 - 0.25, 90, 11, 7);
+    return set;
+  }
+
+  function drawWindow(g, wn, t, big) {
+    const { x, y, w, h } = wn;
+    if (wn.type === 'dark') {
+      g.fillStyle = lin(g, x, y, x + w, y + h, [[0, '#101216'], [0.5, '#08090b'], [1, '#060607']]); g.fillRect(x, y, w, h);
+      g.fillStyle = 'rgba(0,0,0,.6)'; g.fillRect(x + w * 0.62, y, 0.8, h);
+    } else if (wn.type === 'red') {
+      if (S.red < 0.01) { g.fillStyle = '#07080a'; g.fillRect(x, y, w, h); return; }
+      const fl = S.reduceFlicker ? 1 : (0.93 + 0.07 * Math.sin(t * 13.1) * Math.sin(t * 3.7));
+      const a = S.red * fl;
+      // a red-shaded lamp low on the right; the room falls off into dark
+      g.fillStyle = '#060303'; g.fillRect(x, y, w, h);
+      g.fillStyle = rad(g, x + w * 0.72, y + h * 0.8, 0, w * 0.95, [[0, 'rgba(255,70,40,' + a + ')'], [0.35, 'rgba(230,30,18,' + 0.85 * a + ')'], [1, 'rgba(90,6,3,' + 0.7 * a + ')']]);
+      g.fillRect(x, y, w, h);
+      // curtain, half drawn, on the left
+      g.fillStyle = 'rgba(40,4,2,' + 0.75 * a + ')'; g.fillRect(x, y, w * 0.22, h);
+      g.fillStyle = 'rgba(0,0,0,.35)'; for (let i = 1; i < 4; i++) g.fillRect(x + i * w * 0.055, y, 0.35, h);
+      // the figure: standing just right of the curtain, backlit. Head and shoulders, no more.
+      if (S.figure > 0.01) {
+        if (big) g.filter = 'blur(1.2px)';
+        g.fillStyle = 'rgba(6,1,1,' + (0.92 * S.figure) + ')';
+        const fx = x + w * 0.4, fy = y + h * 0.36;
+        g.beginPath(); g.ellipse(fx, fy, 1.55, 2.0, 0.05, 0, Math.PI * 2); g.fill();
+        g.beginPath();
+        g.moveTo(fx - 0.7, fy + 1.6); g.lineTo(fx + 0.7, fy + 1.6);
+        g.bezierCurveTo(fx + 1.4, fy + 2.6, fx + 3.6, fy + 2.8, fx + 4.0, fy + 4.4);
+        g.lineTo(fx + 4.4, y + h); g.lineTo(fx - 4.2, y + h);
+        g.lineTo(fx - 3.8, fy + 4.4);
+        g.bezierCurveTo(fx - 3.4, fy + 2.8, fx - 1.3, fy + 2.6, fx - 0.7, fy + 1.6);
+        g.fill();
+        g.filter = 'none';
+      }
+      // frame: transom + mullion, dark against the glow
+      g.fillStyle = 'rgba(8,2,1,.9)'; g.fillRect(x + w * 0.62, y, 0.9, h); g.fillRect(x + w * 0.62, y + h * 0.3, w * 0.38, 0.8);
+      g.fillStyle = 'rgba(255,200,180,' + 0.06 * a + ')'; g.fillRect(x + 1, y + 1, w * 0.35, 1.2);
+      // halo on the glass and the fog
+      g.globalCompositeOperation = 'lighter';
+      g.fillStyle = rad(g, x + w * 0.6, y + h * 0.6, 0, 46, [[0, 'rgba(255,40,24,' + 0.28 * S.red + ')'], [1, 'rgba(255,40,24,0)']]);
+      g.fillRect(x - 46, y - 46, w + 92, h + 92);
+      g.globalCompositeOperation = 'source-over';
+    } else {
+      let col;
+      if (wn.type === 'tv') col = [95 + 40 * Math.abs(Math.sin(t * 7.3 + wn.ph) * Math.sin(t * 2.1)), 115, 150];
+      else if (wn.type === 'dim') col = [70, 66, 58];
+      else col = [150 + wn.lamp * 40, 132 + wn.lamp * 30, 100];
+      const [cr, cg, cb] = col;
+      g.fillStyle = '#0b0b0b'; g.fillRect(x, y, w, h);
+      g.fillStyle = rad(g, x + w * (0.3 + wn.lamp * 0.4), y + h * 0.75, 0, w * 0.9, [[0, 'rgba(' + (cr | 0) + ',' + cg + ',' + cb + ',.85)'], [1, 'rgba(' + ((cr * 0.35) | 0) + ',' + ((cg * 0.35) | 0) + ',' + ((cb * 0.35) | 0) + ',.8)']]);
+      g.fillRect(x, y, w, h);
+      if (wn.curtain < 0.6) { g.fillStyle = 'rgba(30,24,18,.55)'; g.fillRect(x, y, w * (0.15 + wn.curtain * 0.3), h); g.fillRect(x + w * (0.85 - wn.curtain * 0.2), y, w * (0.15 + wn.curtain * 0.2), h); }
+      g.fillStyle = 'rgba(10,10,10,.85)'; g.fillRect(x + w * 0.62, y, 0.8, h); g.fillRect(x + w * 0.62, y + h * 0.3, w * 0.38, 0.7);
+    }
+  }
 })();
