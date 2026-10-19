@@ -690,4 +690,92 @@
 
   /* ---------------- dynamic layers ---------------- */
   function freqAngle(f) { return U.lerp(DIAL.a0 + 0.04, DIAL.a1 - 0.04, (f - BAND.min) / (BAND.max - BAND.min)); }
+
+  function drawDynamicAlbedo(g, t) {
+    // blinds
+    const open = S.blinds;
+    const bunch = 6 + 24 * open;
+    const rail = PANE.y + bunch + (1 - open) * (PANE.h - bunch);
+    for (let y = PANE.y; y < PANE.y + bunch; y += 3) { g.fillStyle = '#1a1b1d'; g.fillRect(PANE.x - 4, y, PANE.w + 8, 2.4); }
+    for (let y = PANE.y + bunch; y < rail - 4; y += 9) {
+      g.fillStyle = '#1d1e20'; g.fillRect(PANE.x - 4, y, PANE.w + 8, 7);
+      g.fillStyle = 'rgba(160,170,185,.12)'; g.fillRect(PANE.x - 4, y, PANE.w + 8, 1);
+    }
+    g.fillStyle = '#151515'; g.fillRect(PANE.x - 6, rail - 3, PANE.w + 12, 6);
+    g.strokeStyle = 'rgba(200,200,200,.22)'; g.lineWidth = 1;
+    g.beginPath(); g.moveTo(PANE.x + 60, PANE.y); g.lineTo(PANE.x + 60, rail + 70); g.stroke();
+    g.fillStyle = '#2a2a2a'; g.fillRect(PANE.x + 57, rail + 68, 6, 12);
+    // handset (shakes when ringing)
+    let dx = 0, dy = 0;
+    if (S.ringing && (t % 4) < 1) { dx = Math.sin(t * 90) * 1.6; dy = Math.cos(t * 70) * 1.2; }
+    drawHandset(g, dx, dy);
+    // tuning knob + small knobs (rotate with freq)
+    knob(g, DIAL.cx, DIAL.cy + 4, 42, S.freq / 37, true);
+    knob(g, 1100, 548, 16, S.freq / 3, false);
+    knob(g, 1160, 548, 16, -2.4 + S.vol * 4.8, false);
+    // power toggle
+    g.fillStyle = '#9a958a'; rr(g, 864, S.radioOn ? 536 : 548, 10, 18, 3); g.fill();
+    if (S.txOpen) drawTxPlate(g, true);
+    // counter drums
+    g.font = '600 22px "IBM Plex Mono", monospace'; g.textAlign = 'center';
+    const fs = String(Math.round(S.freq)).padStart(4, '0');
+    for (let i = 0; i < 4; i++) { g.fillStyle = '#1b1b1b'; g.fillRect(1074 + i * 29, 472, 24, 30); g.fillStyle = '#d8d1c0'; g.fillText(fs[i], 1086 + i * 29, 496); }
+    // notepad scribbles + Vera's card
+    if (notepadDirty) buildNotepadLayer();
+    g.drawImage(notepadLayer, 0, 0);
+    if (S.noteVisible) drawCard(g);
+    if (S.photoVisible) drawFloorPhoto(g);
+    if (S.greyPad) drawGreyPad(g);
+    // tape reels
+    if (S.tapeMoving) S.tapeSpin += 0.12;
+    for (const cx of [1458, 1502]) {
+      g.save(); g.translate(cx, 592); g.rotate(S.tapeSpin);
+      g.strokeStyle = '#8a857a'; g.lineWidth = 2;
+      for (let k = 0; k < 3; k++) { g.rotate(Math.PI * 2 / 3); g.beginPath(); g.moveTo(0, 0); g.lineTo(9, 0); g.stroke(); }
+      g.restore();
+    }
+  }
+  function drawCard(g) {
+    const c = CARD;
+    g.save(); g.translate(c.cx, c.cy); g.rotate(c.rot);
+    g.fillStyle = 'rgba(0,0,0,.35)'; g.fillRect(-c.w / 2 + 5, -c.h / 2 + 7, c.w, c.h);
+    g.fillStyle = '#efe8d4'; g.fillRect(-c.w / 2, -c.h / 2, c.w, c.h);
+    g.strokeStyle = 'rgba(180,70,60,.4)'; g.beginPath(); g.moveTo(-c.w / 2, -c.h / 2 + 24); g.lineTo(c.w / 2, -c.h / 2 + 24); g.stroke();
+    g.strokeStyle = 'rgba(90,120,150,.3)';
+    for (let y = -c.h / 2 + 40; y < c.h / 2; y += 16) { g.beginPath(); g.moveTo(-c.w / 2, y); g.lineTo(c.w / 2, y); g.stroke(); }
+    g.fillStyle = '#26303f'; g.font = '600 17px "Caveat", cursive'; g.textAlign = 'left';
+    const lines = ['To whoever gets this flat —', 'The receiver stays. 5427.', 'She reads at three. Write it', 'all down. Never answer.'];
+    lines.forEach((l, i) => g.fillText(l, -c.w / 2 + 12, -c.h / 2 + 18 + i * 30 + (i ? 6 : 0)));
+    g.restore();
+  }
+  function drawFloorPhoto(g) {
+    const c = PHOTO;
+    g.save(); g.translate(c.cx, c.cy); g.rotate(c.rot);
+    g.fillStyle = 'rgba(0,0,0,.5)'; g.fillRect(-c.w / 2 + 5, -c.h / 2 + 6, c.w, c.h);
+    g.fillStyle = '#ddd6c6'; g.fillRect(-c.w / 2, -c.h / 2, c.w, c.h);
+    g.fillStyle = '#3d3b37'; g.fillRect(-c.w / 2 + 8, -c.h / 2 + 8, c.w - 16, c.h - 26);
+    g.fillStyle = 'rgba(200,195,185,.35)';
+    for (let row = 0; row < 3; row++) for (let i = 0; i < 9; i++) { g.beginPath(); g.arc(-c.w / 2 + 20 + i * 16, -c.h / 2 + 30 + row * 26, 5, 0, Math.PI * 2); g.fill(); }
+    g.restore();
+  }
+  function drawGreyPad(g) {
+    g.save(); g.translate(560, 700); g.rotate(-0.2);
+    g.fillStyle = 'rgba(0,0,0,.5)'; g.fillRect(-60, -76, 126, 160);
+    g.fillStyle = '#5d6064'; g.fillRect(-66, -82, 124, 156);
+    g.fillStyle = '#c8c2b4'; g.fillRect(-40, -50, 72, 30);
+    g.fillStyle = '#222'; g.font = '700 16px "IBM Plex Mono", monospace'; g.textAlign = 'center'; g.fillText('77', -4, -29);
+    g.restore();
+  }
+
+  function buildNotepadLayer() {
+    if (!notepadLayer) notepadLayer = mk(W, H);
+    const g = notepadLayer.getContext('2d');
+    g.clearRect(0, 0, W, H);
+    g.save(); g.translate(NOTEPAD.cx, NOTEPAD.cy); g.rotate(NOTEPAD.rot);
+    g.fillStyle = 'rgba(55,55,60,.85)'; g.font = '500 21px "Caveat", cursive'; g.textAlign = 'left';
+    const rows = S.notepadRows.slice(0, 9);
+    rows.forEach((row, i) => g.fillText(row, -NOTEPAD.w / 2 + 18, -NOTEPAD.h / 2 + 56 + i * 32));
+    g.restore();
+    notepadDirty = false;
+  }
 })();
