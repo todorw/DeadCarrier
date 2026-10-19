@@ -652,4 +652,42 @@
     }
     g.restore();
   }
+
+  /* ---------------- per-frame lighting ---------------- */
+  function drawLight(t) {
+    const g = lctx;
+    g.setTransform(0.5, 0, 0, 0.5, 0, 0);
+    g.globalCompositeOperation = 'source-over';
+    g.fillStyle = 'rgb(19,20,24)'; g.fillRect(0, 0, W, H);
+    g.globalCompositeOperation = 'lighter';
+    const ell = (x, y, rx, ry, col, a) => {
+      if (a <= 0.002) return;
+      g.save(); g.translate(x, y); g.scale(rx, ry);
+      g.fillStyle = rad(g, 0, 0, 0, 1, [[0, 'rgba(' + col + ',' + a + ')'], [0.45, 'rgba(' + col + ',' + (a * 0.55) + ')'], [1, 'rgba(' + col + ',0)']]);
+      g.beginPath(); g.arc(0, 0, 1, 0, Math.PI * 2); g.fill(); g.restore();
+    };
+    const win = 0.55 + 0.45 * S.blinds;
+    ell(470, 300, 520, 420, '120,135,155', 0.22 * win);
+    ell(470, 640, 520, 160, '110,125,145', 0.42 * win);
+    ell(440, 610, 220, 90, '120,135,155', 0.25 * win);
+    ell(1100, 470, 380, 170, '80,86,98', 0.3);
+    const L = S.lamp * (1 - S.flicker);
+    ell(1110, 880, 640, 330, '255,236,205', 0.95 * L);
+    ell(1150, 900, 330, 170, '255,244,225', 0.55 * L);
+    ell(1520, 380, 300, 260, '200,185,160', 0.35 * L);
+    ell(1180, 470, 430, 230, '190,178,160', 0.62 * L);
+    ell(1650, 690, 220, 80, '255,235,200', 0.4 * L);
+    ell(470, 630, 260, 110, '200,190,170', 0.12 * L);
+    const gl = S.glow * (S.reduceFlicker ? 1 : (0.95 + 0.05 * Math.sin(t * 9.7)));
+    ell(DIAL.cx, DIAL.cy - 10, 210, 150, '255,60,40', 0.55 * gl);
+    ell(DIAL.cx + 20, 650, 330, 90, '255,50,35', 0.55 * gl);
+    ell(1130, 430, 120, 70, '255,90,60', 0.25 * gl);
+    ell(710, 600, 140, 50, '255,40,30', 0.35);
+    if (S.tx) ell(900, 430, 200, 120, '255,30,20', 0.5);
+    g.globalCompositeOperation = 'source-over';
+    g.fillStyle = '#fff'; g.fillRect(PANE.x, PANE.y, PANE.w, PANE.h);
+  }
+
+  /* ---------------- dynamic layers ---------------- */
+  function freqAngle(f) { return U.lerp(DIAL.a0 + 0.04, DIAL.a1 - 0.04, (f - BAND.min) / (BAND.max - BAND.min)); }
 })();
