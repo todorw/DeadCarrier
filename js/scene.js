@@ -617,4 +617,39 @@
       g.fillStyle = 'rgba(10,10,10,.85)'; g.fillRect(x + w * 0.62, y, 0.8, h); g.fillRect(x + w * 0.62, y + h * 0.3, w * 0.38, 0.7);
     }
   }
+
+  function drawExterior(g, w, h, t, dt, big) {
+    const set = big ? EXT.big : EXT.small;
+    const sx = w / PANE.w, sy = h / PANE.h;
+    g.save(); g.scale(sx, sy);
+    g.fillStyle = lin(g, 0, 0, 0, PANE.h, [[0, '#0b0d10'], [0.55, '#1a1d21'], [1, '#2e3135']]);
+    g.fillRect(0, 0, PANE.w, PANE.h);
+    g.drawImage(set.far, 0, 0, PANE.w, PANE.h);
+    g.fillStyle = 'rgba(70,75,82,.28)'; g.fillRect(0, 220, PANE.w, PANE.h - 220);
+    g.drawImage(set.tower, 0, 0, PANE.w, PANE.h);
+    for (const wn of EXT.wins) if (wn.y + wn.h > 0 && wn.y < PANE.h) drawWindow(g, wn, t, big);
+    // fog bands
+    for (let i = 0; i < 3; i++) {
+      const y = 260 + i * 50 + Math.sin(t * 0.07 + i) * 12;
+      g.fillStyle = lin(g, 0, y - 60, 0, y + 60, [[0, 'rgba(85,90,96,0)'], [0.5, 'rgba(85,90,96,.16)'], [1, 'rgba(85,90,96,0)']]);
+      g.fillRect(0, y - 60, PANE.w, 120);
+    }
+    // street lamp
+    g.fillStyle = rad(g, 470, 412, 0, 150, [[0, 'rgba(225,215,195,.45)'], [0.3, 'rgba(200,190,170,.14)'], [1, 'rgba(200,190,170,0)']]);
+    g.fillRect(320, 260, 300, 300);
+    g.fillStyle = 'rgba(255,248,230,.9)'; g.beginPath(); g.ellipse(470, 404, 7, 3, 0, 0, Math.PI * 2); g.fill();
+    g.drawImage(set.tree, 0, 0, PANE.w, PANE.h);
+    // snow (advanced only by the desk renderer, so it never falls twice as fast)
+    for (const f of snow) {
+      if (!big) {
+        f.y += f.v * dt; f.x += Math.sin(t * 0.8 + f.d) * 6 * dt;
+        if (f.y > PANE.h) { f.y = -4; f.x = Math.random() * PANE.w; }
+      }
+      const near = Math.max(0, 1 - Math.hypot(f.x - 470, f.y - 404) / 170);
+      g.fillStyle = 'rgba(230,230,235,' + (0.22 + near * 0.6) + ')';
+      const sz = f.s * (big ? 0.6 : 1);
+      g.fillRect(f.x, f.y, sz, sz);
+    }
+    g.restore();
+  }
 })();
