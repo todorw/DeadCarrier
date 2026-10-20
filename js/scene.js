@@ -851,4 +851,24 @@
     g.fill();
     g.filter = 'none';
   }
+
+  /* seven-segment clock */
+  const SEG = { 0: 'abcdef', 1: 'bc', 2: 'abged', 3: 'abgcd', 4: 'fgbc', 5: 'afgcd', 6: 'afgedc', 7: 'abc', 8: 'abcdefg', 9: 'abcdfg' };
+  function seg(g, str, x, y, w, h) {
+    let cx = x;
+    for (const ch of str) {
+      if (ch === ':') { g.fillRect(cx + 2, y + h * 0.28, 3, 3); g.fillRect(cx + 2, y + h * 0.68, 3, 3); cx += 9; continue; }
+      const on = SEG[ch] || '';
+      const t = 3, sk = 2;
+      const H = { a: [cx + t + sk, y, w - 2 * t, t], g: [cx + t + sk / 2, y + h / 2 - t / 2, w - 2 * t, t], d: [cx + t, y + h - t, w - 2 * t, t] };
+      const V = { f: [cx + sk, y + t, t, h / 2 - t], b: [cx + w - t + sk, y + t, t, h / 2 - t], e: [cx, y + h / 2, t, h / 2 - t], c: [cx + w - t, y + h / 2, t, h / 2 - t] };
+      for (const s of 'abcdefg') {
+        const r2 = H[s] || V[s];
+        g.globalAlpha = on.includes(s) ? 1 : 0.07;
+        g.fillRect(r2[0], r2[1], r2[2], r2[3]);
+      }
+      g.globalAlpha = 1;
+      cx += w + 6;
+    }
+  }
 })();
