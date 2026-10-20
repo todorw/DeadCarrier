@@ -778,4 +778,77 @@
     g.restore();
     notepadDirty = false;
   }
+
+  function drawEmissive(g, t) {
+    g.globalCompositeOperation = 'lighter';
+    // dial glow
+    const gl = S.glow;
+    if (gl > 0.01) {
+      const fl = S.reduceFlicker ? 1 : (0.96 + 0.04 * Math.sin(t * 11.3) * Math.sin(t * 2.3));
+      g.save();
+      g.beginPath(); g.arc(DIAL.cx, DIAL.cy, DIAL.r1, DIAL.a0, DIAL.a1); g.arc(DIAL.cx, DIAL.cy, DIAL.r0, DIAL.a1, DIAL.a0, true); g.closePath();
+      g.fillStyle = rad(g, DIAL.cx, DIAL.cy - 80, 10, 120, [[0, 'rgba(255,120,95,' + gl * fl + ')'], [0.6, 'rgba(255,45,30,' + 0.9 * gl * fl + ')'], [1, 'rgba(170,20,10,' + 0.8 * gl + ')']]);
+      g.fill();
+      g.restore();
+      // bloom
+      g.fillStyle = rad(g, DIAL.cx, DIAL.cy - 62, 0, 150, [[0, 'rgba(255,50,30,' + 0.28 * gl + ')'], [1, 'rgba(255,50,30,0)']]);
+      g.fillRect(DIAL.cx - 160, DIAL.cy - 220, 320, 300);
+      // S-meter backlight
+      g.fillStyle = 'rgba(255,90,50,' + 0.35 * gl + ')'; g.fillRect(1072, 396, 116, 54);
+      // jewel
+      g.fillStyle = rad(g, 869, 508, 0, 16, [[0, 'rgba(255,70,40,' + gl + ')'], [1, 'rgba(255,40,20,0)']]);
+      g.fillRect(849, 488, 40, 40);
+    }
+    // clock digits
+    const fl2 = S.reduceFlicker ? 1 : (0.94 + 0.06 * Math.sin(t * 50));
+    g.fillStyle = 'rgba(255,40,24,' + 0.95 * fl2 + ')';
+    seg(g, S.clock, 658, 553, 20, 26);
+    g.fillStyle = rad(g, 710, 566, 0, 70, [[0, 'rgba(255,40,24,.18)'], [1, 'rgba(255,40,24,0)']]); g.fillRect(640, 500, 140, 140);
+    if (S.recLed) { g.fillStyle = rad(g, 1572, 560, 0, 10, [[0, 'rgba(255,50,30,1)'], [1, 'rgba(255,50,30,0)']]); g.fillRect(1560, 548, 24, 24); }
+    if (S.tx) { g.fillStyle = rad(g, 900, 422, 0, 30, [[0, 'rgba(255,60,30,1)'], [1, 'rgba(255,40,20,0)']]); g.fillRect(860, 382, 80, 80); }
+    // lamp bulb + haze cone
+    const L = S.lamp * (1 - S.flicker);
+    if (L > 0.01) {
+      g.save(); g.translate(1520, 318); g.rotate(-0.42);
+      g.fillStyle = rad(g, 0, 28, 0, 90, [[0, 'rgba(255,250,235,' + L + ')'], [0.6, 'rgba(255,230,190,' + 0.7 * L + ')'], [1, 'rgba(255,220,180,0)']]);
+      g.beginPath(); g.ellipse(0, 30, 88, 22, 0, 0, Math.PI * 2); g.fill();
+      g.restore();
+      g.fillStyle = rad(g, 1500, 345, 0, 190, [[0, 'rgba(255,240,215,' + 0.2 * L + ')'], [1, 'rgba(255,240,215,0)']]);
+      g.fillRect(1300, 150, 400, 400);
+      // volumetric cone (pre-blurred)
+      if (!coneLayer) buildCone();
+      g.globalAlpha = L; g.drawImage(coneLayer, 0, 0); g.globalAlpha = 1;
+    }
+    g.globalCompositeOperation = 'source-over';
+    // dial ticks + pointer (dark, over the glow)
+    if (gl > 0.01) {
+      g.strokeStyle = 'rgba(30,6,4,' + (0.55 + 0.4 * gl) + ')'; g.lineWidth = 1.4;
+      for (let f = 3000; f <= 10000; f += 250) {
+        const a = freqAngle(f), big = f % 1000 === 0;
+        g.beginPath(); g.moveTo(DIAL.cx + Math.cos(a) * (DIAL.r1 - (big ? 12 : 6)), DIAL.cy + Math.sin(a) * (DIAL.r1 - (big ? 12 : 6))); g.lineTo(DIAL.cx + Math.cos(a) * (DIAL.r1 - 1), DIAL.cy + Math.sin(a) * (DIAL.r1 - 1)); g.stroke();
+      }
+      g.fillStyle = 'rgba(30,6,4,.8)'; g.font = '600 9px "IBM Plex Mono", monospace'; g.textAlign = 'center';
+      for (let m = 3; m <= 10; m++) { const a = freqAngle(m * 1000); g.fillText(String(m), DIAL.cx + Math.cos(a) * (DIAL.r0 + 6), DIAL.cy + Math.sin(a) * (DIAL.r0 + 6) + 3); }
+      const a = freqAngle(S.freq);
+      g.strokeStyle = 'rgba(20,4,2,.95)'; g.lineWidth = 2.4;
+      g.beginPath(); g.moveTo(DIAL.cx + Math.cos(a) * (DIAL.r0 - 4), DIAL.cy + Math.sin(a) * (DIAL.r0 - 4)); g.lineTo(DIAL.cx + Math.cos(a) * (DIAL.r1 + 3), DIAL.cy + Math.sin(a) * (DIAL.r1 + 3)); g.stroke();
+    }
+    // S-meter scale + needle
+    g.strokeStyle = 'rgba(20,10,8,.8)'; g.lineWidth = 1;
+    for (let i = 0; i <= 9; i++) { const a = Math.PI * (1.2 + i * 0.6 / 9); g.beginPath(); g.moveTo(1130 + Math.cos(a) * 40, 452 + Math.sin(a) * 40); g.lineTo(1130 + Math.cos(a) * 46, 452 + Math.sin(a) * 46); g.stroke(); }
+    const ma = Math.PI * (1.2 + 0.6 * U.clamp(S.meter, 0, 1));
+    g.strokeStyle = '#120807'; g.lineWidth = 1.6;
+    g.beginPath(); g.moveTo(1130, 450); g.lineTo(1130 + Math.cos(ma) * 48, 450 + Math.sin(ma) * 48); g.stroke();
+  }
+
+  let coneLayer = null;
+  function buildCone() {
+    coneLayer = mk(W, H);
+    const g = coneLayer.getContext('2d');
+    g.filter = 'blur(28px)';
+    g.beginPath(); g.moveTo(1430, 352); g.lineTo(1560, 300); g.lineTo(1430, 960); g.lineTo(860, 920); g.closePath();
+    g.fillStyle = lin(g, 1500, 330, 1100, 920, [[0, 'rgba(255,240,215,.085)'], [0.6, 'rgba(255,240,215,.03)'], [1, 'rgba(255,240,215,0)']]);
+    g.fill();
+    g.filter = 'none';
+  }
 })();
