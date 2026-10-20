@@ -908,4 +908,103 @@
     g.translate(Math.random() * 256, Math.random() * 256); g.fillStyle = pat; g.fillRect(-256, -256, w + 512, h + 512);
     g.restore();
   }
+
+  /* ---------------- hit regions ---------------- */
+  const HITS = [
+    { id: 'radio', label: 'RECEIVER  Р-417', pts: () => [[820, 336], [1380, 336], [1380, 598], [820, 598]] },
+    { id: 'card', label: 'NOTE', pts: () => rotRect(CARD), when: () => S.noteVisible },
+    { id: 'notepad', label: 'NOTEBOOK', pts: () => rotRect(NOTEPAD) },
+    { id: 'pad', label: 'ONE-TIME PAD', pts: () => rotRect(PAD) },
+    { id: 'photo', label: 'PHOTOGRAPH', pts: () => rotRect(PHOTO), when: () => S.photoVisible },
+    { id: 'folder', label: 'FOLDER  «В. СОКОЛОВА»', pts: () => rotRect(FOLDER) },
+    { id: 'phone', label: 'TELEPHONE', pts: () => [[325, 556], [575, 556], [575, 700], [325, 700]] },
+    { id: 'window', label: 'WINDOW', pts: () => [[170, 40], [770, 40], [770, 520], [170, 520]] },
+    { id: 'recorder', label: 'TAPE RECORDER', pts: () => [[1398, 528], [1592, 528], [1592, 644], [1398, 644]] },
+    { id: 'clock', label: 'CLOCK', pts: () => [[636, 524], [784, 524], [784, 596], [636, 596]] },
+    { id: 'calendar', label: 'CALENDAR', pts: () => [[818, 96], [952, 96], [952, 300], [818, 300]] },
+    { id: 'mug', label: 'TEA', pts: () => [[1448, 846], [1580, 846], [1580, 980], [1448, 980]] },
+    { id: 'lamp', label: 'LAMP', pts: () => [[1410, 240], [1770, 240], [1770, 720], [1600, 720], [1600, 520], [1410, 400]] }
+  ];
+
+  /* ---------------- public ---------------- */
+  const Scene = {
+    S, W, H, PANE,
+    init(cv) {
+      canvas = cv; ctx = canvas.getContext('2d');
+      light = mk(W / 2, H / 2); lctx = light.getContext('2d');
+      ext = mk(PANE.w, PANE.h); ectx = ext.getContext('2d');
+      buildGrain();
+      buildExteriorLayers();
+      buildAlbedo();
+      Scene.resize();
+      window.addEventListener('resize', Scene.resize);
+    },
+    rebuild() { buildAlbedo(); notepadDirty = true; },
+    resize() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const cw = window.innerWidth, ch = window.innerHeight;
+      canvas.width = Math.round(cw * dpr); canvas.height = Math.round(ch * dpr);
+      canvas.style.width = cw + 'px'; canvas.style.height = ch + 'px';
+      const s = Math.max(cw / W, ch / H) * 1.0;
+      const s2 = Math.min(cw / W, ch / H);
+      view.s = U.lerp(s2, s, 0.55) * dpr;
+      view.ox = (canvas.width - W * view.s) / 2;
+      view.oy = (canvas.height - H * view.s) / 2;
+      view.dpr = dpr;
+    },
+    setNotepad(rows) { S.notepadRows = rows; notepadDirty = true; },
+    toScene(cx, cy) {
+      const x = (cx * view.dpr - view.ox - view.dx) / view.s, y = (cy * view.dpr - view.oy - view.dy) / view.s;
+      return [x, y];
+    },
+    hit(cx, cy) {
+      const [x, y] = Scene.toScene(cx, cy);
+      for (const h of HITS) { if (h.when && !h.when()) continue; if (inPoly(x, y, h.pts())) return h; }
+      return null;
+    },
+    frame(now) {
+      const t = (now - t0) / 1000;
+      const dt = Math.min(0.05, (now - (Scene._last || now)) / 1000); Scene._last = now;
+      S.lamp += (S.lampTarget - S.lamp) * Math.min(1, dt * 9);
+      S.glow += ((S.radioOn ? 1 : 0) - S.glow) * Math.min(1, dt * (S.radioOn ? 1.4 : 6));
+      S.blinds += (S.blindsTarget - S.blinds) * Math.min(1, dt * 3);
+      S.red += (S.redTarget - S.red) * Math.min(1, dt * 1.5);
+      S.figure += (S.figureTarget - S.figure) * Math.min(1, dt * 0.8);
+      S.fade += (S.fadeTarget - S.fade) * Math.min(1, dt * 1.6);
+      if (!S.reduceFlicker && S.flickerOn) S.flicker = Math.random() < 0.08 ? U.rand(0.3, 0.9) : S.flicker * 0.7; else S.flicker *= 0.8;
+
+      drawExterior(ectx, PANE.w, PANE.h, t, dt);
+      drawLight(t);
+
+      const g = ctx;
+      g.setTransform(1, 0, 0, 1, 0, 0);
+      g.fillStyle = '#000'; g.fillRect(0, 0, canvas.width, canvas.height);
+      view.dx = Math.sin(t * 0.13) * 5 * view.dpr; view.dy = Math.sin(t * 0.09 + 1) * 4 * view.dpr;
+      g.setTransform(view.s, 0, 0, view.s, view.ox + view.dx, view.oy + view.dy);
+      g.drawImage(ext, PANE.x, PANE.y);
+      g.drawImage(albedo, 0, 0);
+      drawDynamicAlbedo(g, t);
+      g.globalCompositeOperation = 'multiply';
+      g.drawImage(light, 0, 0, W, H);
+      g.globalCompositeOperation = 'source-over';
+      drawEmissive(g, t);
+      drawSmoke(g, t, dt);
+      // hover outline
+      if (S.hover) {
+        const h = HITS.find(x => x.id === S.hover);
+        if (h) {
+          poly(g, h.pts());
+          g.globalCompositeOperation = 'lighter'; g.fillStyle = 'rgba(255,245,230,.035)'; g.fill(); g.globalCompositeOperation = 'source-over';
+          g.strokeStyle = 'rgba(236,228,212,.28)'; g.lineWidth = 1.5; g.setLineDash([6, 6]); g.stroke(); g.setLineDash([]);
+        }
+      }
+      g.setTransform(1, 0, 0, 1, 0, 0);
+      film(g, t, canvas.width, canvas.height);
+      if (S.fade > 0.002) { g.fillStyle = 'rgba(0,0,0,' + S.fade + ')'; g.fillRect(0, 0, canvas.width, canvas.height); }
+    },
+    drawExterior(g, w, h, t, dt) { drawExterior(g, w, h, t, dt, true); },
+    film,
+    knob, screw, rr, rad, lin, seg, mk, fbm, star
+  };
+  window.Scene = Scene;
 })();
