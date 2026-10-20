@@ -871,4 +871,41 @@
       cx += w + 6;
     }
   }
+
+  /* cigarette smoke, only visible where the lamp is */
+  function drawSmoke(g, t, dt) {
+    if (!S.smoke) return;
+    if (smoke.length < 46 && Math.random() < dt * 14) smoke.push({ x: 1345, y: 688, vx: U.rand(-4, 4), vy: U.rand(-26, -18), r: U.rand(5, 9), life: 0, max: U.rand(5, 8), ph: Math.random() * 6 });
+    g.save(); g.globalCompositeOperation = 'lighter';
+    for (let i = smoke.length - 1; i >= 0; i--) {
+      const p = smoke[i];
+      p.life += dt;
+      if (p.life > p.max) { smoke.splice(i, 1); continue; }
+      p.x += (p.vx + Math.sin(t * 0.9 + p.ph + p.y * 0.02) * 10) * dt; p.y += p.vy * dt; p.r += dt * 7;
+      const a = Math.sin(Math.PI * p.life / p.max) * 0.05 * (0.35 + 0.65 * S.lamp);
+      g.fillStyle = rad(g, p.x, p.y, 0, p.r, [[0, 'rgba(210,205,195,' + a + ')'], [1, 'rgba(210,205,195,0)']]);
+      g.fillRect(p.x - p.r, p.y - p.r, p.r * 2, p.r * 2);
+    }
+    g.restore();
+  }
+
+  function buildGrain() {
+    for (let k = 0; k < 6; k++) {
+      const c = mk(256, 256), g = c.getContext('2d'), id = g.createImageData(256, 256);
+      for (let i = 0; i < 256 * 256; i++) { const v = 128 + (Math.random() + Math.random() + Math.random() - 1.5) * 120; id.data[i * 4] = id.data[i * 4 + 1] = id.data[i * 4 + 2] = v; id.data[i * 4 + 3] = 255; }
+      g.putImageData(id, 0, 0);
+      grain.push(c);
+    }
+  }
+  function film(g, t, w, h, strength) {
+    // vignette
+    g.fillStyle = rad(g, w / 2, h * 0.52, Math.min(w, h) * 0.32, Math.max(w, h) * 0.78, [[0, 'rgba(0,0,0,0)'], [0.7, 'rgba(0,0,0,.45)'], [1, 'rgba(0,0,0,.92)']]);
+    g.fillRect(0, 0, w, h);
+    // grain
+    grainI = (grainI + 1) % grain.length;
+    const pat = g.createPattern(grain[grainI], 'repeat');
+    g.save(); g.globalCompositeOperation = 'overlay'; g.globalAlpha = strength == null ? 0.16 : strength;
+    g.translate(Math.random() * 256, Math.random() * 256); g.fillStyle = pat; g.fillRect(-256, -256, w + 512, h + 512);
+    g.restore();
+  }
 })();
