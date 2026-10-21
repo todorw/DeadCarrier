@@ -90,4 +90,56 @@
       if (L.callup) { for (let i = 0; i < 3; i++) { yield* digits('z', L.callup, 0.05); yield wait(0.9); } yield wait(2); }
     }
   }
+
+  S.directorate = {
+    mode: 'off', // off | interval | silent
+    callup: '371',
+    queue: [],
+    onEvent: null,
+    transmit(msg) { this.queue.push(msg); this.station.run(directorateProgram); },
+    setMode(m) { this.mode = m; this.station.run(directorateProgram); }
+  };
+  function* directorateProgram() {
+    const D = S.directorate;
+    while (true) {
+      if (D.mode === 'off' && !D.queue.length) { yield { t: 'carrier', on: false }; yield wait(1); continue; }
+      yield { t: 'carrier', on: true };
+      if (D.queue.length) {
+        const m = D.queue.shift();
+        if (m.activation) yield* readActivation(m, D); else yield* readMessage('d', m, D);
+        yield wait(2.5);
+        continue;
+      }
+      if (D.mode === 'silent') { yield wait(0.5); continue; }
+      yield* coldTones();
+      yield wait(2.2);
+      yield* coldTones();
+      yield wait(1.2);
+      yield { t: 'clip', name: 'd_attention', gap: 0.8, cap: 'ATTENTION' };
+      if (D.callup) { for (let i = 0; i < 3; i++) { yield* digits('d', D.callup, 0.05); yield wait(0.8); } }
+      yield wait(3);
+    }
+  }
+  /* the activation is not a message. It is not meant to be understood. */
+  function* readActivation(m, D) {
+    const emit = (k, x) => mark(() => D.onEvent && D.onEvent(k, m, x));
+    yield emit('start');
+    yield* coldTones();
+    yield wait(0.4);
+    yield { t: 'clip', name: 'd_attention', gap: 0.6, cap: 'ATTENTION' };
+    yield { t: 'clip', name: 'd_attention', gap: 0.9, cap: 'ATTENTION' };
+    for (let i = 0; i < 3; i++) { yield* digits('d', m.call, 0.05); yield wait(0.75); }
+    yield wait(1.2);
+    for (let i = 0; i < m.groups.length; i++) {
+      yield emit('group', i);
+      yield* digits('d', m.groups[i], 0.06);
+      yield emit('groupEnd', i);
+      yield wait(0.95);
+    }
+    yield wait(0.6);
+    yield emit('wake');
+    yield { t: 'clip', name: 'd_wakeup', gap: 1.2, cap: 'WAKE UP' };
+    yield emit('end');
+    D.mode = 'silent';
+  }
 })();
