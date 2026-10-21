@@ -64,4 +64,30 @@
     if (p === 'z') yield { t: 'clip', name: 'z_goodnight', gap: 0.6, cap: 'GOOD NIGHT' };
     yield emit('end');
   }
+
+  /* ---------------- controllers ---------------- */
+  const S = {};
+
+  S.lullaby = {
+    mode: 'interval', // interval | silent | off
+    callup: '371',
+    queue: [],
+    onEvent: null,
+    transmit(msg) { this.queue.push(msg); this.station.run(lullabyProgram); },
+    setMode(m) { this.mode = m; this.station.run(lullabyProgram); }
+  };
+  function* lullabyProgram() {
+    const L = S.lullaby;
+    while (true) {
+      if (L.mode === 'off') { yield { t: 'carrier', on: false }; yield wait(1); continue; }
+      yield { t: 'carrier', on: true };
+      if (L.queue.length) { const m = L.queue.shift(); yield* readMessage('z', m, L); yield wait(3); continue; }
+      if (L.mode === 'silent') { yield wait(0.5); continue; }
+      yield* musicBox();
+      yield wait(1.3);
+      yield* musicBox();
+      yield wait(2.2);
+      if (L.callup) { for (let i = 0; i < 3; i++) { yield* digits('z', L.callup, 0.05); yield wait(0.9); } yield wait(2); }
+    }
+  }
 })();
