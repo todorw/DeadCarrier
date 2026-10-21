@@ -193,4 +193,36 @@
       yield wait(3);
     }
   }
+
+  /* a far-off broadcaster: four slow chords, a choir with no words */
+  function buildChoir() {
+    const ctx = A.ctx, sr = 16000;
+    const chords = [[57, 64, 69, 72], [53, 60, 65, 69], [55, 62, 67, 71], [52, 59, 64, 68]];
+    const formant = f => Math.exp(-Math.pow((f - 720) / 260, 2)) + 0.7 * Math.exp(-Math.pow((f - 1150) / 300, 2)) + 0.25 * Math.exp(-Math.pow((f - 2600) / 500, 2));
+    chords.forEach((ch, ci) => {
+      const dur = 5.2, n = Math.floor(dur * sr);
+      const b = ctx.createBuffer(1, n, sr), d = b.getChannelData(0);
+      for (const m of ch) {
+        const f0 = 440 * Math.pow(2, (m - 69) / 12);
+        const N = 1024, tab = new Float32Array(N);
+        for (let h = 1; h * f0 < 3800; h++) { const w = formant(h * f0) / h * 1.6 + 0.02 / h; for (let i = 0; i < N; i++) tab[i] += w * Math.sin(2 * Math.PI * h * i / N); }
+        for (let v = 0; v < 2; v++) {
+          let ph = Math.random();
+          const det = 1 + (v ? 0.0045 : -0.003);
+          for (let i = 0; i < n; i++) {
+            const t = i / sr;
+            ph += f0 * det * (1 + 0.004 * Math.sin(2 * Math.PI * 5.1 * t + v)) / sr;
+            ph -= Math.floor(ph);
+            d[i] += tab[(ph * N) | 0] * 0.05;
+          }
+        }
+      }
+      for (let i = 0; i < n; i++) { const t = i / sr; d[i] *= Math.min(1, t / 0.9, (dur - t) / 0.9); }
+      A.BUF['choir' + ci] = b;
+    });
+  }
+  function* choirProgram() {
+    let i = 0;
+    while (true) { yield { t: 'buf', name: 'choir' + (i % 4), adv: 4.3, gain: 0.9 }; i++; }
+  }
 })();
