@@ -169,4 +169,28 @@
   function* buzzerProgram() {
     while (true) yield { t: 'buf', name: 'buzz', gap: 0.55 + Math.random() * 0.9 };
   }
+
+  const MORSE = { A: '.-', B: '-...', C: '-.-.', D: '-..', E: '.', F: '..-.', G: '--.', H: '....', I: '..', J: '.---', K: '-.-', L: '.-..', M: '--', N: '-.', O: '---', P: '.--.', Q: '--.-', R: '.-.', S: '...', T: '-', U: '..-', V: '...-', W: '.--', X: '-..-', Y: '-.--', Z: '--..', 0: '-----', 1: '.----', 2: '..---', 3: '...--', 4: '....-', 5: '.....', 6: '-....', 7: '--...', 8: '---..', 9: '----.' };
+  function* morseText(txt) {
+    const u = 0.066;
+    for (const ch of txt) {
+      if (ch === ' ') { yield wait(u * 4); continue; }
+      const code = MORSE[ch];
+      if (!code) continue;
+      for (const s of code) yield { t: 'buf', name: s === '.' ? 'dit' : 'dah', gap: u };
+      yield wait(u * 2);
+    }
+  }
+  function* morseProgram() {
+    const L = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+    while (true) {
+      yield* morseText('VVV VVV DE RMP RMP ');
+      for (let g = 0; g < 6; g++) {
+        let s = '';
+        for (let i = 0; i < 5; i++) s += L[Math.floor(Math.random() * 26)];
+        yield* morseText(s + ' ');
+      }
+      yield wait(3);
+    }
+  }
 })();
