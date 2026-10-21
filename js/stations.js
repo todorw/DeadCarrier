@@ -142,4 +142,31 @@
     yield emit('end');
     D.mode = 'silent';
   }
+
+  S.polite = { one: false };
+  function* politeProgram() {
+    while (true) {
+      yield { t: 'buf', name: 'ch1', adv: 0.34 };
+      yield { t: 'buf', name: 'ch2', adv: 0.34 };
+      yield { t: 'buf', name: 'ch3', adv: 1.5 };
+      yield { t: 'clip', name: S.polite.one ? 'd_onemsg' : 'd_nomsg', gap: 1.3, cap: S.polite.one ? 'THERE IS ONE MESSAGE FOR YOU TONIGHT.' : 'THERE ARE NO MESSAGES FOR YOU TONIGHT.' };
+      yield { t: 'clip', name: 'd_thankyou', gap: 0.5, cap: 'THANK YOU FOR LISTENING.' };
+      yield { t: 'clip', name: 'd_goodbye', gap: 0, cap: 'GOODBYE.' };
+      yield wait(8);
+    }
+  }
+
+  /* 6370 kHz: a second, older loop from the same transmitter. Slower. Still calling 370. */
+  function* ghostProgram() {
+    while (true) {
+      yield* musicBox(1.4);
+      yield wait(2.6);
+      for (let i = 0; i < 2; i++) { yield* digits('z', '370', 0.14); yield wait(1.5); }
+      yield wait(7);
+    }
+  }
+
+  function* buzzerProgram() {
+    while (true) yield { t: 'buf', name: 'buzz', gap: 0.55 + Math.random() * 0.9 };
+  }
 })();
