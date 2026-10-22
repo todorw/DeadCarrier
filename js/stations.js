@@ -225,4 +225,31 @@
     let i = 0;
     while (true) { yield { t: 'buf', name: 'choir' + (i % 4), adv: 4.3, gain: 0.9 }; i++; }
   }
+
+  /* ---------------- setup ---------------- */
+  S.setup = function (night) {
+    A.clearStations();
+    if (!A.BUF.choir0) buildChoir();
+    S.lullaby.station = A.addStation('lullaby', FREQ.LULLABY, { strength: 1, qsb: 0.3 });
+    S.lullaby.queue = []; S.lullaby.mode = 'interval'; S.lullaby.callup = '371';
+    S.lullaby.station.run(lullabyProgram);
+
+    S.directorate.station = A.addStation('directorate', FREQ.DIRECTORATE, { strength: 0.92, qsb: 0.25, carrier: false });
+    S.directorate.queue = []; S.directorate.mode = 'off'; S.directorate.callup = '371';
+    S.directorate.station.run(directorateProgram);
+
+    A.addStation('buzzer', FREQ.BUZZER, { strength: 0.62, qsb: 0.5 }).run(buzzerProgram);
+    A.addStation('morse', FREQ.MORSE, { strength: 0.45, qsb: 0.55 }).run(morseProgram);
+    S.polite.one = night >= 4;
+    A.addStation('polite', FREQ.POLITE, { strength: 0.6, qsb: 0.45 }).run(politeProgram);
+    A.addStation('choir', FREQ.CHOIR, { strength: 0.42, qsb: 0.6 }).run(choirProgram);
+    A.addStation('ghost', FREQ.GHOST, { strength: 0.32, qsb: 0.75 }).run(ghostProgram);
+  };
+
+  S.moveDirectorate = function (freq) { if (S.directorate.station) S.directorate.station.freq = freq; };
+
+  window.Stations = S;
+  window.FREQ = FREQ;
+  window.BAND = BAND;
+  S.musicBox = musicBox;
 })();
