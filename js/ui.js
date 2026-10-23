@@ -1,0 +1,47 @@
+/* DEAD CARRIER — ui.js : captions, panels, the receiver close-up, notebook, pad, folder, window, screens */
+(function () {
+  'use strict';
+  const $ = U.$, el = U.el;
+  const A = window.AudioEngine;
+  const UI = {};
+  const G = () => window.G;
+
+  /* ================= captions / hud ================= */
+  const capQ = [];
+  let capBusy = false;
+  function words(text) {
+    // *word* -> red
+    return String(text).split(/\s+/).filter(Boolean).map(w => ({ w: w.replace(/\*/g, ''), red: w.includes('*') }));
+  }
+  UI.caption = function (text, opts) {
+    return new Promise(res => { capQ.push({ text, opts: opts || {}, res }); pump(); });
+  };
+  UI.clearCaptions = function () {
+    capQ.length = 0;
+    $('#captions').innerHTML = '';
+    capBusy = false;
+  };
+  async function pump() {
+    if (capBusy || !capQ.length) return;
+    capBusy = true;
+    const { text, opts, res } = capQ.shift();
+    const box = $('#captions');
+    const d = el('div', 'cap' + (opts.small ? ' small' : ''));
+    if (opts.sub) d.appendChild(el('span', 'sub', U.esc(opts.sub)));
+    const ws = words(text);
+    const spans = ws.map(o => { const s = el('span', 'w' + (o.red ? ' r' : ''), U.esc(o.w)); d.appendChild(s); return s; });
+    box.innerHTML = ''; box.appendChild(d);
+    requestAnimationFrame(() => d.classList.add('show'));
+    const per = opts.instant ? 0 : (opts.wordMs || 140);
+    for (const s of spans) { s.classList.add('on'); if (per) await U.wait(per); }
+    const hold = opts.hold != null ? opts.hold : Math.max(1600, 900 + ws.length * 260);
+    await U.wait(hold);
+    d.classList.remove('show');
+    await U.wait(450);
+    if (d.parentNode) d.remove();
+    capBusy = false;
+    res();
+    pump();
+  }
+  UI.say = async function (lines, opts) { for (const l of lines) await UI.caption(l, opts); };
+})();
