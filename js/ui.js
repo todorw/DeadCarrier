@@ -44,4 +44,32 @@
     pump();
   }
   UI.say = async function (lines, opts) { for (const l of lines) await UI.caption(l, opts); };
+
+  UI.objective = function (text) { $('#objective').textContent = text || ''; };
+  UI.hud = function (show, night, date) {
+    $('#hud').classList.toggle('hidden', !show);
+    if (night != null) $('#hud-night').textContent = 'NIGHT ' + String(night).padStart(2, '0');
+    if (date) $('#hud-date').textContent = date;
+  };
+  UI.toast = function (html, ms, cls) {
+    const t = el('div', 't ' + (cls || 'tape small'), html);
+    $('#toast').appendChild(t);
+    requestAnimationFrame(() => t.classList.add('show'));
+    setTimeout(() => { t.classList.remove('show'); setTimeout(() => t.remove(), 500); }, ms || 2600);
+  };
+  UI.tip = function (label, x, y) {
+    const t = $('#tip');
+    if (!label) { t.classList.add('hidden'); return; }
+    t.textContent = label; t.classList.remove('hidden');
+    t.style.left = x + 'px'; t.style.top = y + 'px';
+  };
+  let dcTimer = null;
+  UI.digitCaption = function (txt) {
+    const d = $('#digitcap');
+    d.classList.remove('hidden');
+    const cur = d.textContent.length > 26 ? '' : d.textContent;
+    d.textContent = (cur + ' ' + txt).trim();
+    clearTimeout(dcTimer);
+    dcTimer = setTimeout(() => { d.textContent = ''; d.classList.add('hidden'); }, 2200);
+  };
 })();
