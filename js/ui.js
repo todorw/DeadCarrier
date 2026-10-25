@@ -72,4 +72,24 @@
     clearTimeout(dcTimer);
     dcTimer = setTimeout(() => { d.textContent = ''; d.classList.add('hidden'); }, 2200);
   };
+
+  /* ================= views ================= */
+  UI.view = 'desk';
+  const VIEWS = { listen: '#v-listen', decode: '#v-decode', dossier: '#v-dossier', window: '#v-window', pause: '#v-pause' };
+  UI.open = function (v, arg) {
+    for (const k in VIEWS) $(VIEWS[k]).classList.add('hidden');
+    UI.view = v;
+    if (v === 'desk') { document.body.classList.remove('panel-open'); return; }
+    document.body.classList.add('panel-open');
+    $(VIEWS[v]).classList.remove('hidden');
+    UI.tip(null);
+    if (v === 'listen') { $('#np-slot-listen').appendChild(NP.el); NP.setMode('listen'); Radio.start(); }
+    if (v === 'decode') { $('#np-slot-decode').appendChild(NP.el); NP.setMode('decode'); Pad.render(); }
+    if (v === 'dossier') Dossier.render(arg);
+    if (v === 'window') Win.start();
+    if (v === 'pause') Settings.render('#settings-pause');
+    NP.render();
+  };
+  UI.close = function () { UI.open('desk'); };
+  document.addEventListener('click', e => { if (e.target.closest('[data-close]')) { A.sfx('click', { gain: 0.2 }); G().closeView(); } });
 })();
