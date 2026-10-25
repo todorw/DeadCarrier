@@ -92,4 +92,77 @@
   };
   UI.close = function () { UI.open('desk'); };
   document.addEventListener('click', e => { if (e.target.closest('[data-close]')) { A.sfx('click', { gain: 0.2 }); G().closeView(); } });
+
+  /* ================= receiver close-up ================= */
+  const Radio = {};
+  UI.Radio = Radio;
+  const RC = { cx: 520, cy: 352, r0: 172, r1: 240, a0: Math.PI * 1.11, a1: Math.PI * 1.89, kx: 520, ky: 392, kr: 104, fx: 860, fy: 430, fr: 50, vx: 1000, vy: 430, vr: 50 };
+  let rcv, rg, rFace, drag = null, rRunning = false;
+  function fAngle(f) { return U.lerp(RC.a0 + 0.04, RC.a1 - 0.04, (f - BAND.min) / (BAND.max - BAND.min)); }
+  function angleF(a) { return BAND.min + (a - RC.a0 - 0.04) / (RC.a1 - RC.a0 - 0.08) * (BAND.max - BAND.min); }
+  function buildFace() {
+    rFace = Scene.mk(1400, 560);
+    const g = rFace.getContext('2d');
+    const { rr, rad, lin, screw, fbm } = Scene;
+    g.fillStyle = '#121213'; g.fillRect(0, 0, 1400, 560);
+    rr(g, 8, 8, 1384, 544, 14); g.fillStyle = lin(g, 0, 0, 1400, 560, [[0, '#38393b'], [1, '#232425']]); g.fill();
+    const n = fbm(350, 140, 41, [[20, 0.5], [6, 0.35], [2, 0.3]]);
+    g.save(); rr(g, 8, 8, 1384, 544, 14); g.clip(); g.globalCompositeOperation = 'overlay'; g.globalAlpha = 0.4; g.drawImage(n, 0, 0, 1400, 560); g.restore();
+    g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1;
+    // wear
+    const r = U.seeded(5);
+    for (let i = 0; i < 90; i++) { g.strokeStyle = 'rgba(255,255,255,' + (0.02 + r() * 0.05) + ')'; g.lineWidth = 0.8; const x = r() * 1400, y = r() * 560; g.beginPath(); g.moveTo(x, y); g.lineTo(x + (r() - 0.5) * 40, y + (r() - 0.5) * 6); g.stroke(); }
+    for (const [x, y] of [[34, 34], [1366, 34], [34, 526], [1366, 526]]) screw(g, x, y, 9);
+    // dial bezel
+    g.fillStyle = '#0d0d0e';
+    g.beginPath(); g.arc(RC.cx, RC.cy, RC.r1 + 12, RC.a0 - 0.05, RC.a1 + 0.05); g.arc(RC.cx, RC.cy, RC.r0 - 12, RC.a1 + 0.05, RC.a0 - 0.05, true); g.closePath(); g.fill();
+    g.fillStyle = '#26100e';
+    g.beginPath(); g.arc(RC.cx, RC.cy, RC.r1, RC.a0, RC.a1); g.arc(RC.cx, RC.cy, RC.r0, RC.a1, RC.a0, true); g.closePath(); g.fill();
+    // labels
+    g.fillStyle = '#a49d8f'; g.font = '600 15px "IBM Plex Mono", monospace'; g.textAlign = 'center';
+    g.fillText('НАСТРОЙКА', RC.kx, 530);
+    g.fillText('ТОЧНО', RC.fx, 506); g.fillText('ГРОМКОСТЬ', RC.vx, 506);
+    g.fillText('СЕТЬ', 110, 420);
+    g.font = '700 22px "IBM Plex Mono", monospace'; g.textAlign = 'left'; g.fillStyle = '#c9c1ae'; g.fillText('ИВОЛГА', 806, 352);
+    g.font = '500 14px "IBM Plex Mono", monospace'; g.fillStyle = '#8f897c'; g.fillText('Р-417 · КВ · 3–10 МГц', 908, 352);
+    // meter housing
+    rr(g, 798, 52, 254, 156, 6); g.fillStyle = '#0b0b0b'; g.fill();
+    rr(g, 806, 60, 238, 140, 4); g.fillStyle = '#7c766a'; g.fill();
+    // counter housing
+    rr(g, 798, 236, 254, 80, 6); g.fillStyle = '#0b0b0b'; g.fill();
+    g.fillStyle = '#a49d8f'; g.font = '600 13px "IBM Plex Mono", monospace'; g.fillText('кГц', 1010, 304);
+    // power switch plate + jewel socket
+    rr(g, 80, 320, 60, 80, 6); g.fillStyle = '#161616'; g.fill();
+    g.fillStyle = '#0e0e0e'; g.beginPath(); g.arc(110, 284, 18, 0, Math.PI * 2); g.fill();
+    // speaker
+    rr(g, 1082, 48, 286, 468, 10); g.fillStyle = '#19191a'; g.fill();
+    for (let i = 0; i < 30; i++) { const y = 64 + i * 15; g.fillStyle = '#050505'; rr(g, 1100, y, 250, 8, 4); g.fill(); g.fillStyle = 'rgba(255,255,255,.05)'; g.fillRect(1104, y + 8, 242, 1); }
+  }
+  function drawPlate(g, open, tx) {
+    const { rr, screw, rad } = Scene;
+    if (!open) {
+      rr(g, 46, 56, 236, 150, 6); g.fillStyle = '#434446'; g.fill(); g.strokeStyle = 'rgba(0,0,0,.6)'; g.lineWidth = 2; g.stroke();
+      for (const [x, y] of [[62, 72], [266, 72], [62, 190], [266, 190]]) screw(g, x, y, 7);
+      g.save(); g.translate(164, 132); g.rotate(-0.05);
+      g.fillStyle = 'rgba(0,0,0,.3)'; g.fillRect(-92, -22, 190, 50);
+      g.fillStyle = '#d4c9a8'; g.fillRect(-96, -26, 190, 48);
+      g.fillStyle = '#25211d'; g.font = '600 34px "Caveat", cursive'; g.textAlign = 'center'; g.fillText('НЕ ОТВЕЧАТЬ', -1, 10);
+      g.restore();
+    } else {
+      rr(g, 46, 56, 236, 150, 6); g.fillStyle = '#080808'; g.fill();
+      g.strokeStyle = '#3a3a3a'; g.lineWidth = 2; g.stroke();
+      g.fillStyle = '#b8b09e'; g.font = '600 13px "IBM Plex Mono", monospace'; g.textAlign = 'center';
+      g.fillText('ПРД', 104, 84); g.fillText('KEY', 210, 84);
+      // wiring
+      g.strokeStyle = '#6b1e18'; g.lineWidth = 2; g.beginPath(); g.moveTo(60, 190); g.bezierCurveTo(90, 150, 140, 200, 180, 170); g.stroke();
+      g.strokeStyle = '#8a8a7a'; g.beginPath(); g.moveTo(70, 196); g.bezierCurveTo(120, 170, 160, 210, 250, 186); g.stroke();
+      // tx lamp
+      g.fillStyle = tx ? '#ff3b20' : '#3a0d09'; g.beginPath(); g.arc(104, 130, 16, 0, Math.PI * 2); g.fill();
+      if (tx) { g.globalCompositeOperation = 'lighter'; g.fillStyle = rad(g, 104, 130, 0, 60, [[0, 'rgba(255,60,30,.8)'], [1, 'rgba(255,60,30,0)']]); g.fillRect(44, 70, 120, 120); g.globalCompositeOperation = 'source-over'; }
+      // key
+      g.fillStyle = '#1b1b1b'; g.beginPath(); g.arc(210, 138, 44, 0, Math.PI * 2); g.fill();
+      g.fillStyle = rad(g, 200, tx ? 140 : 126, 4, 40, [[0, tx ? '#ff5a40' : '#c2261c'], [1, tx ? '#a3170e' : '#5e0f0a']]);
+      g.beginPath(); g.arc(210, tx ? 140 : 136, 36, 0, Math.PI * 2); g.fill();
+    }
+  }
 })();
