@@ -165,4 +165,73 @@
       g.beginPath(); g.arc(210, tx ? 140 : 136, 36, 0, Math.PI * 2); g.fill();
     }
   }
+  function drawRadio(t) {
+    const g = rg, S = Scene.S, st = G();
+    g.drawImage(rFace, 0, 0);
+    const on = S.glow;
+    // dial glow
+    if (on > 0.01) {
+      g.save(); g.globalCompositeOperation = 'lighter';
+      g.beginPath(); g.arc(RC.cx, RC.cy, RC.r1, RC.a0, RC.a1); g.arc(RC.cx, RC.cy, RC.r0, RC.a1, RC.a0, true); g.closePath();
+      const fl = S.reduceFlicker ? 1 : 0.96 + 0.04 * Math.sin(t * 11);
+      g.fillStyle = Scene.rad(g, RC.cx, RC.cy - 200, 20, 260, [[0, 'rgba(255,130,100,' + on * fl + ')'], [0.55, 'rgba(255,50,32,' + on * fl + ')'], [1, 'rgba(160,18,10,' + on * 0.9 + ')']]);
+      g.fill();
+      g.fillStyle = Scene.rad(g, RC.cx, RC.cy - 160, 0, 330, [[0, 'rgba(255,50,30,' + 0.22 * on + ')'], [1, 'rgba(255,50,30,0)']]);
+      g.fillRect(RC.cx - 360, 0, 720, 560);
+      g.fillStyle = 'rgba(255,90,50,' + 0.4 * on + ')'; g.fillRect(806, 60, 238, 140);
+      g.fillStyle = Scene.rad(g, 110, 284, 0, 40, [[0, 'rgba(255,70,40,' + on + ')'], [1, 'rgba(255,50,20,0)']]); g.fillRect(60, 234, 100, 100);
+      g.restore();
+      // ticks + numbers
+      g.strokeStyle = 'rgba(28,5,3,.85)'; g.fillStyle = 'rgba(28,5,3,.9)';
+      for (let f = 3000; f <= 10000; f += 100) {
+        const a = fAngle(f), big = f % 1000 === 0, mid = f % 500 === 0;
+        const l = big ? 26 : mid ? 16 : 8;
+        g.lineWidth = big ? 2.4 : 1.2;
+        g.beginPath(); g.moveTo(RC.cx + Math.cos(a) * (RC.r1 - l), RC.cy + Math.sin(a) * (RC.r1 - l)); g.lineTo(RC.cx + Math.cos(a) * (RC.r1 - 2), RC.cy + Math.sin(a) * (RC.r1 - 2)); g.stroke();
+      }
+      g.font = '700 20px "IBM Plex Mono", monospace'; g.textAlign = 'center';
+      for (let m = 3; m <= 10; m++) { const a = fAngle(m * 1000); g.fillText(String(m), RC.cx + Math.cos(a) * (RC.r0 + 22), RC.cy + Math.sin(a) * (RC.r0 + 22) + 7); }
+      g.font = '600 11px "IBM Plex Mono", monospace'; g.fillText('МГц', RC.cx, RC.cy - RC.r0 + 44);
+      // pointer
+      const a = fAngle(S.freq);
+      g.strokeStyle = 'rgba(15,3,2,.95)'; g.lineWidth = 4;
+      g.beginPath(); g.moveTo(RC.cx + Math.cos(a) * (RC.r0 - 8), RC.cy + Math.sin(a) * (RC.r0 - 8)); g.lineTo(RC.cx + Math.cos(a) * (RC.r1 + 8), RC.cy + Math.sin(a) * (RC.r1 + 8)); g.stroke();
+    }
+    // meter
+    g.strokeStyle = 'rgba(25,10,8,.85)'; g.fillStyle = 'rgba(25,10,8,.85)'; g.lineWidth = 2;
+    const P = { x: 925, y: 214 };
+    g.beginPath(); g.arc(P.x, P.y, 118, Math.PI * 1.24, Math.PI * 1.76); g.stroke();
+    const lab = ['1', '3', '5', '7', '9', '+20', '+40'];
+    g.font = '600 13px "IBM Plex Mono", monospace'; g.textAlign = 'center';
+    for (let i = 0; i < 7; i++) {
+      const a = Math.PI * (1.24 + 0.52 * i / 6);
+      g.beginPath(); g.moveTo(P.x + Math.cos(a) * 118, P.y + Math.sin(a) * 118); g.lineTo(P.x + Math.cos(a) * 128, P.y + Math.sin(a) * 128); g.stroke();
+      g.fillStyle = i >= 5 ? 'rgba(140,20,12,.9)' : 'rgba(25,10,8,.85)';
+      g.fillText(lab[i], P.x + Math.cos(a) * 142, P.y + Math.sin(a) * 142 + 5);
+    }
+    g.fillStyle = 'rgba(25,10,8,.7)'; g.font = '700 16px "IBM Plex Mono", monospace'; g.fillText('S', P.x, P.y - 40);
+    const ma = Math.PI * (1.24 + 0.52 * U.clamp(S.meter, 0, 1.05));
+    g.strokeStyle = '#140705'; g.lineWidth = 2.6;
+    g.beginPath(); g.moveTo(P.x, P.y); g.lineTo(P.x + Math.cos(ma) * 134, P.y + Math.sin(ma) * 134); g.stroke();
+    // counter
+    const fs = String(Math.round(S.freq)).padStart(4, '0');
+    g.font = '600 46px "IBM Plex Mono", monospace'; g.textAlign = 'center';
+    for (let i = 0; i < 4; i++) {
+      const x = 812 + i * 48;
+      g.fillStyle = Scene.lin(g, 0, 246, 0, 306, [[0, '#060606'], [0.5, '#262626'], [1, '#060606']]); g.fillRect(x, 246, 42, 60);
+      g.fillStyle = on > 0.05 ? '#efe6d2' : '#7d776b'; g.fillText(fs[i], x + 21, 293);
+    }
+    // knobs
+    Scene.knob(g, RC.kx, RC.ky, RC.kr, S.freq / 37, true);
+    Scene.knob(g, RC.fx, RC.fy, RC.fr, S.freq / 3, false);
+    Scene.knob(g, RC.vx, RC.vy, RC.vr, -2.4 + S.vol * 4.8, false);
+    // power toggle
+    g.fillStyle = '#0a0a0a'; Scene.rr(g, 100, 336, 20, 48, 6); g.fill();
+    g.fillStyle = Scene.lin(g, 96, 0, 124, 0, [[0, '#6e6a62'], [0.5, '#c9c3b6'], [1, '#6e6a62']]);
+    Scene.rr(g, 98, S.radioOn ? 326 : 358, 24, 34, 8); g.fill();
+    g.fillStyle = '#a49d8f'; g.font = '600 11px "IBM Plex Mono", monospace'; g.fillText('ВКЛ', 110, 316); g.fillText('ВЫКЛ', 110, 412 - 0);
+    drawPlate(g, S.txOpen, S.tx);
+    // film
+    Scene.film(g, t, 1400, 560, 0.1);
+  }
 })();
