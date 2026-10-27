@@ -331,4 +331,86 @@
     A.sfx('switch', { gain: 0.35, pan: 0.3 });
     G().tape(b.dataset.tape);
   });
+  UI.deck = function (state) {
+    const s = $('#deck-state');
+    s.textContent = state.toUpperCase(); s.classList.toggle('rec', state === 'rec');
+    $('.deck-win').classList.toggle('spin', state !== 'stop');
+  };
+
+  /* ================= notebook ================= */
+  const NP = { el: null, mode: 'listen' };
+  UI.NP = NP;
+  NP.build = function () {
+    const n = el('div', 'notepad');
+    n.innerHTML = '<div class="np-top"><span class="np-title"></span><span class="np-date"></span></div>' +
+      '<div class="np-indrow"><label>ИНД. / SHEET</label><div class="np-ind"></div><span class="np-note"></span></div>' +
+      '<div class="np-grid"></div>' +
+      '<div class="np-out"><div class="label">PLAIN TEXT</div><div class="text"></div><div class="verdict"></div></div>' +
+      '<div class="np-bar"><button data-np="prev">◀</button><span class="np-pg"></span><button data-np="next">▶</button><span class="sp"></span><button data-np="new">NEW PAGE</button><button data-np="erase">ERASE PAGE</button></div>';
+    NP.el = n;
+    const mkGroup = (slot, label) => {
+      const g = el('div', 'grp');
+      if (label) g.appendChild(el('span', 'n', label));
+      const row = el('div', 'row'), k = el('div', 'row k'), p = el('div', 'row p');
+      for (let i = 0; i < 5; i++) {
+        const c = el('span', 'c'); c.dataset.i = slot * 5 + i; row.appendChild(c);
+        k.appendChild(el('span', 'c')); p.appendChild(el('span', 'c'));
+      }
+      g.append(row, k, p);
+      return g;
+    };
+    n.querySelector('.np-ind').appendChild(mkGroup(0, ''));
+    const grid = n.querySelector('.np-grid');
+    for (let i = 1; i <= 18; i++) grid.appendChild(mkGroup(i, String(i)));
+    n.addEventListener('pointerdown', e => {
+      const c = e.target.closest('.c[data-i]');
+      if (c) { G().np.cursor = +c.dataset.i; NP.render(); }
+    });
+    n.addEventListener('click', e => {
+      const b = e.target.closest('[data-np]');
+      if (!b) return;
+      G().npAction(b.dataset.np, b);
+    });
+    return n;
+  };
+  NP.setMode = function (m) { NP.mode = m; };
+  NP.render = function () {
+    const st = G(); if (!st || !NP.el) return;
+    const np = st.np, page = np.pages[np.cur];
+    const n = NP.el;
+    n.classList.toggle('locked', !!page.locked);
+    n.classList.toggle('laid', !!page.sheet && NP.mode === 'decode');
+    n.querySelector('.np-title').textContent = page.title || '';
+    n.querySelector('.np-date').textContent = page.date || '';
+    n.querySelector('.np-pg').textContent = 'PAGE ' + (np.cur + 1) + ' / ' + np.pages.length;
+    n.querySelector('.np-note').textContent = page.note || '';
+    const cells = n.querySelectorAll('.c[data-i]');
+    cells.forEach(c => {
+      const i = +c.dataset.i;
+      const v = page.cells[i] || '';
+      if (c.textContent !== v) { c.textContent = v; if (v) { c.classList.remove('wrote'); void c.offsetWidth; c.classList.add('wrote'); } }
+      c.classList.toggle('cur', i === np.cursor && !page.locked);
+    });
+    // worksheet rows
+    if (page.sheet && NP.mode === 'decode') {
+      const keys = Cipher.sheet(page.sheet);
+      const groups = n.querySelectorAll('.np-grid .grp');
+      groups.forEach((g, gi) => {
+        const kc = g.querySelectorAll('.k .c'), pc = g.querySelectorAll('.p .c');
+        const cg = page.cells.slice(5 + gi * 5, 10 + gi * 5);
+        const key = keys[gi] || '';
+        const has = cg.some(Boolean);
+        for (let j = 0; j < 5; j++) {
+          kc[j].textContent = has ? key[j] : '';
+          pc[j].textContent = has ? (cg[j] ? String((+cg[j] - +key[j] + 10) % 10) : '·') : '';
+        }
+      });
+      const out = n.querySelector('.np-out');
+      const r = page.result || {};
+      out.querySelector('.text').innerHTML = r.html || '';
+      out.querySelector('.verdict').textContent = r.verdict || '';
+    }
+    const cur = n.querySelector('.c.cur');
+    if (cur && NP.mode && n.scrollHeight > n.clientHeight) cur.scrollIntoView({ block: 'nearest' });
+  };
 })();
