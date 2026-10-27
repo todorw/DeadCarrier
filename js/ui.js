@@ -234,4 +234,101 @@
     // film
     Scene.film(g, t, 1400, 560, 0.1);
   }
+  Radio.start = function () {
+    if (!rcv) {
+      rcv = $('#radio'); rg = rcv.getContext('2d');
+      buildFace();
+      rcv.addEventListener('pointerdown', rDown);
+      window.addEventListener('pointermove', rMove);
+      window.addEventListener('pointerup', rUp);
+      rcv.addEventListener('wheel', rWheel, { passive: false });
+    }
+    if (!rRunning) { rRunning = true; requestAnimationFrame(rLoop); }
+  };
+  function rLoop(now) {
+    if (UI.view !== 'listen') { rRunning = false; return; }
+    drawRadio(now / 1000);
+    requestAnimationFrame(rLoop);
+  }
+  function rPos(e) {
+    const b = rcv.getBoundingClientRect();
+    const s = Math.min(b.width / 1400, b.height / 560);
+    const ox = (b.width - 1400 * s) / 2, oy = (b.height - 560 * s) / 2;
+    return [(e.clientX - b.left - ox) / s, (e.clientY - b.top - oy) / s];
+  }
+  function region(x, y) {
+    const d = (cx, cy) => Math.hypot(x - cx, y - cy);
+    if (x > 46 && x < 282 && y > 56 && y < 206) {
+      if (Scene.S.txOpen && d(210, 138) < 46) return 'key';
+      return 'plate';
+    }
+    if (x > 76 && x < 146 && y > 300 && y < 420) return 'power';
+    if (d(RC.kx, RC.ky) < RC.kr + 6) return 'tune';
+    if (d(RC.fx, RC.fy) < RC.fr + 8) return 'fine';
+    if (d(RC.vx, RC.vy) < RC.vr + 8) return 'vol';
+    const dd = d(RC.cx, RC.cy), a = Math.atan2(y - RC.cy, x - RC.cx) + (y < RC.cy ? 0 : 0);
+    const aa = a < 0 ? a + Math.PI * 2 : a;
+    if (dd > RC.r0 - 14 && dd < RC.r1 + 14 && aa > RC.a0 && aa < RC.a1) return 'scale';
+    return null;
+  }
+  function rDown(e) {
+    const [x, y] = rPos(e);
+    const r = region(x, y);
+    if (!r) return;
+    e.preventDefault();
+    if (r === 'power') { G().togglePower(); return; }
+    if (r === 'plate') { G().plateClick(); return; }
+    if (r === 'key') { G().setTx(true); drag = { r: 'key' }; return; }
+    if (r === 'scale') { drag = { r }; scaleSet(x, y); return; }
+    const c = r === 'tune' ? [RC.kx, RC.ky] : r === 'fine' ? [RC.fx, RC.fy] : [RC.vx, RC.vy];
+    drag = { r, c, a: Math.atan2(y - c[1], x - c[0]), acc: 0 };
+    rcv.style.cursor = 'grabbing';
+  }
+  function scaleSet(x, y) {
+    let a = Math.atan2(y - RC.cy, x - RC.cx); if (a < 0) a += Math.PI * 2;
+    G().setFreq(Math.round(angleF(U.clamp(a, RC.a0, RC.a1)) / 10) * 10);
+  }
+  function rMove(e) {
+    if (!rcv) return;
+    const [x, y] = rPos(e);
+    if (!drag) {
+      const r = region(x, y);
+      rcv.style.cursor = r === 'tune' || r === 'fine' || r === 'vol' ? 'grab' : r ? 'pointer' : 'default';
+      return;
+    }
+    if (drag.r === 'scale') { scaleSet(x, y); return; }
+    if (drag.r === 'key') return;
+    const a = Math.atan2(y - drag.c[1], x - drag.c[0]);
+    let da = a - drag.a; if (da > Math.PI) da -= Math.PI * 2; if (da < -Math.PI) da += Math.PI * 2;
+    drag.a = a;
+    if (drag.r === 'vol') { G().setVolume(Scene.S.vol + da / 4.8); return; }
+    const speed = Math.abs(da);
+    const k = drag.r === 'fine' ? 3 : (speed > 0.12 ? 120 : speed > 0.05 ? 45 : 16);
+    drag.acc += da * k;
+    const step = drag.acc > 0 ? Math.floor(drag.acc) : Math.ceil(drag.acc);
+    if (step) { drag.acc -= step; G().setFreq(Scene.S.freq + step); }
+  }
+  function rUp() {
+    if (drag && drag.r === 'key') G().setTx(false);
+    drag = null;
+    if (rcv) rcv.style.cursor = 'grab';
+  }
+  function rWheel(e) {
+    e.preventDefault();
+    const [x, y] = rPos(e);
+    const r = region(x, y);
+    const dir = e.deltaY > 0 ? -1 : 1;
+    if (r === 'vol') G().setVolume(Scene.S.vol + dir * 0.05);
+    else if (r === 'tune') G().setFreq(Scene.S.freq + dir * 5);
+    else if (r === 'scale') G().setFreq(Scene.S.freq + dir * 50);
+    else G().setFreq(Scene.S.freq + dir);
+  }
+
+  /* tape deck buttons */
+  document.addEventListener('click', e => {
+    const b = e.target.closest('[data-tape]');
+    if (!b) return;
+    A.sfx('switch', { gain: 0.35, pan: 0.3 });
+    G().tape(b.dataset.tape);
+  });
 })();
