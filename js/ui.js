@@ -505,4 +505,48 @@
       st.onDocRead(st.dossierSel);
     }
   };
+
+  /* ================= window ================= */
+  const Win = {};
+  UI.Win = Win;
+  let wcv, wg, wRun = false, wLast = 0;
+  Win.start = function () {
+    if (!wcv) { wcv = $('#wincv'); wg = wcv.getContext('2d'); }
+    $('#blinds-btn').textContent = Scene.S.blindsTarget > 0.5 ? 'LOWER THE BLINDS' : 'RAISE THE BLINDS';
+    if (!wRun) { wRun = true; wLast = performance.now(); requestAnimationFrame(wLoop); }
+  };
+  function wLoop(now) {
+    if (UI.view !== 'window') { wRun = false; return; }
+    const dt = Math.min(0.05, (now - wLast) / 1000); wLast = now;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const W = Math.round(innerWidth * dpr), H = Math.round(innerHeight * dpr);
+    if (wcv.width !== W || wcv.height !== H) { wcv.width = W; wcv.height = H; }
+    const g = wg;
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    g.fillStyle = '#000'; g.fillRect(0, 0, W, H);
+    const P = Scene.PANE;
+    const s = Math.max(W / P.w, H / P.h) * 1.08;
+    const ox = (W - P.w * s) / 2, oy = (H - P.h * s) / 2 - H * 0.03;
+    g.save(); g.translate(ox, oy);
+    // zoom toward the red window a little
+    Scene.drawExterior(g, P.w * s, P.h * s, now / 1000, 0);
+    g.restore();
+    // frame silhouettes
+    g.fillStyle = '#0b0b0c';
+    g.fillRect(ox + (462 - P.x) * s, 0, 16 * s, H);
+    g.fillRect(0, oy + (188 - P.y) * s, W, 14 * s);
+    // blinds
+    const open = Scene.S.blinds;
+    const rail = (1 - open) * H;
+    for (let y = 0; y < rail; y += 26 * dpr) {
+      g.fillStyle = Scene.lin(g, 0, y, 0, y + 19 * dpr, [[0, '#1c1d20'], [0.6, '#111214'], [1, '#08090a']]); g.fillRect(0, y, W, 19 * dpr);
+      g.fillStyle = 'rgba(170,180,195,.10)'; g.fillRect(0, y, W, 1.5 * dpr);
+    }
+    if (open > 0.02) { g.fillStyle = '#0d0d0e'; g.fillRect(0, 0, W, 30 * dpr * open); }
+    // glass reflections + the room behind you, faint
+    g.fillStyle = 'rgba(255,230,200,' + (0.025 * Scene.S.lamp) + ')'; g.fillRect(0, 0, W, H);
+    Scene.film(g, now / 1000, W, H, 0.18);
+    requestAnimationFrame(wLoop);
+  }
+  $('#blinds-btn').onclick = () => G().toggleBlinds();
 })();
