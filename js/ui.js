@@ -413,4 +413,60 @@
     const cur = n.querySelector('.c.cur');
     if (cur && NP.mode && n.scrollHeight > n.clientHeight) cur.scrollIntoView({ block: 'nearest' });
   };
+
+  /* ================= one-time pad ================= */
+  const Pad = {};
+  UI.Pad = Pad;
+  Pad.render = function () {
+    const st = G();
+    const tabs = $('#pv-tabs');
+    tabs.innerHTML = '';
+    for (const s of st.padSeries()) {
+      const b = el('button', 's' + s.id + (st.pad.series === s.id ? ' on' : ''), 'СЕРИЯ ' + s.id);
+      b.onclick = () => { st.pad.series = s.id; A.flip(); Pad.render(); };
+      tabs.appendChild(b);
+    }
+    const ser = st.padSeries().find(s => s.id === st.pad.series);
+    const id = ser.sheets[st.pad.idx[ser.id] || 0];
+    const sh = $('#pv-sheet');
+    sh.className = 'pv-sheet' + (ser.id === '77' ? ' grey' : '');
+    const state = st.sheetState(id);
+    let html = '<div class="pv-head"><span>' + (ser.id === '77' ? 'СЕРИЯ 77 · ДИРЕКЦИЯ' : 'СЕРИЯ 402 · ЭКЗ. 2') + '</span><span class="num">' + id + '</span></div><div class="pv-body">';
+    const keys = Cipher.sheet(id);
+    for (let i = 0; i < 60; i++) html += '<span>' + keys[i] + '</span>';
+    html += '</div>';
+    if (state === 'torn') html += '<div class="pv-torn"><div class="stub"></div>SHEET ' + id + ' · TORN OUT<span class="tiny">used, and destroyed, before you came</span></div>';
+    if (state === 'burned') html += '<div class="pv-burned">SHEET ' + id + ' · BURNED</div>';
+    sh.innerHTML = html;
+    $('#pv-goto').value = '';
+    $('#pv-goto').placeholder = id;
+    const page = st.np.pages[st.np.cur];
+    $('#pv-lay').disabled = state !== 'ok';
+    $('#pv-lay').textContent = page.sheet === id ? 'SHEET ' + id + ' IS UNDER THIS PAGE' : 'LAY SHEET ' + id + ' UNDER THE PAGE';
+    $('#pv-burn').classList.toggle('hidden', !(page.sheet === id && page.result && page.result.ok && state === 'ok'));
+    if (!$('#board').firstChild) Pad.board();
+  };
+  Pad.board = function () {
+    const B = Cipher.BOARD;
+    let h = '<table><tr><th></th>' + [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map(i => '<th>' + i + '</th>').join('') + '</tr>';
+    h += '<tr><th></th>' + B.top.map(c => '<td>' + (c || '') + '</td>').join('') + '</tr>';
+    h += '<tr><th>2</th>' + B.row2.map(c => '<td>' + c + '</td>').join('') + '</tr>';
+    h += '<tr><th>6</th>' + B.row6.map(c => '<td>' + c + '</td>').join('') + '</tr></table>';
+    $('#board').innerHTML = h;
+  };
+  Pad.burn = function () {
+    const sh = $('#pv-sheet');
+    sh.classList.add('burning');
+    return U.wait(2300).then(() => sh.classList.remove('burning'));
+  };
+  $('#pv-prev').onclick = () => G().padStep(-1);
+  $('#pv-next').onclick = () => G().padStep(1);
+  $('#pv-lay').onclick = () => G().laySheet();
+  $('#pv-burn').onclick = () => G().burnSheet();
+  $('#pv-goto').addEventListener('input', e => {
+    const v = e.target.value.replace(/\D/g, '');
+    e.target.value = v;
+    if (v.length === 5) G().padGoto(v);
+  });
+  $('#to-decode').onclick = () => { A.paper(0.4); G().openView('decode'); };
 })();
