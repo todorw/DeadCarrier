@@ -469,4 +469,40 @@
     if (v.length === 5) G().padGoto(v);
   });
   $('#to-decode').onclick = () => { A.paper(0.4); G().openView('decode'); };
+
+  /* ================= dossier ================= */
+  const Dossier = {};
+  UI.Dossier = Dossier;
+  Dossier.render = function (sel) {
+    const st = G();
+    const list = $('#ds-list');
+    list.innerHTML = '';
+    const docs = st.docs;
+    if (sel) st.dossierSel = sel;
+    if (!st.dossierSel || (st.dossierSel !== 'log' && !docs.includes(st.dossierSel))) st.dossierSel = docs[docs.length - 1] || 'log';
+    list.appendChild(el('div', 'head', 'В. СОКОЛОВА · FOLDER'));
+    for (const id of docs) {
+      const d = Story.docs[id];
+      const b = el('button', st.dossierSel === id ? 'on' : '', U.esc(d.title) + (st.docsNew.has(id) ? '<span class="new">NEW</span>' : ''));
+      b.onclick = () => { st.dossierSel = id; A.paper(0.35); Dossier.render(); };
+      list.appendChild(b);
+    }
+    list.appendChild(el('div', 'head', 'YOUR NOTES'));
+    const lb = el('button', st.dossierSel === 'log' ? 'on' : '', 'Decoded messages (' + st.log.length + ')');
+    lb.onclick = () => { st.dossierSel = 'log'; A.paper(0.3); Dossier.render(); };
+    list.appendChild(lb);
+    const doc = $('#ds-doc');
+    doc.innerHTML = '';
+    if (st.dossierSel === 'log') {
+      const d = el('div', 'doc log');
+      d.innerHTML = '<div class="meta">MESSAGES YOU HAVE DECODED</div>' + (st.log.length ? st.log.map(e => '<div class="entry"><div class="h">' + U.esc(e.head) + '</div><div class="t">' + U.esc(e.text) + '</div></div>').join('') : '<p class="dim">Nothing yet.</p>');
+      doc.appendChild(d);
+    } else {
+      const d = Story.docs[st.dossierSel];
+      const node = d.render(st);
+      doc.appendChild(node);
+      st.docsNew.delete(st.dossierSel);
+      st.onDocRead(st.dossierSel);
+    }
+  };
 })();
