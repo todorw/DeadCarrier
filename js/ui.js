@@ -549,4 +549,22 @@
     requestAnimationFrame(wLoop);
   }
   $('#blinds-btn').onclick = () => G().toggleBlinds();
+
+  /* ================= settings ================= */
+  const Settings = {};
+  UI.Settings = Settings;
+  Settings.render = function (sel) {
+    const st = G(), box = $(sel);
+    box.innerHTML = '';
+    const vol = el('label', '', 'VOLUME <input type="range" min="0" max="1" step="0.01">');
+    const v = vol.querySelector('input'); v.value = st.settings.volume;
+    v.oninput = () => st.setSetting('volume', +v.value);
+    const caps = el('label', '', '<input type="checkbox"> SHOW SPOKEN DIGITS (hearing assist, makes it easier)');
+    const c = caps.querySelector('input'); c.checked = st.settings.digitCaps;
+    c.onchange = () => st.setSetting('digitCaps', c.checked);
+    const fl = el('label', '', '<input type="checkbox"> REDUCE FLICKER');
+    const f = fl.querySelector('input'); f.checked = st.settings.reduceFlicker;
+    f.onchange = () => st.setSetting('reduceFlicker', f.checked);
+    box.append(vol, caps, fl);
+  };
 })();
