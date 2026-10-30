@@ -567,4 +567,42 @@
     f.onchange = () => st.setSetting('reduceFlicker', f.checked);
     box.append(vol, caps, fl);
   };
+
+  /* ================= waterfall (spectrogram strip) ================= */
+  const Fall = {};
+  UI.Fall = Fall;
+  let fcv, fg, fRun = false, fData;
+  Fall.show = function (on) {
+    if (!fcv) { fcv = $('#waterfall'); fg = fcv.getContext('2d'); }
+    fcv.classList.toggle('hidden', !on);
+    if (on && !fRun) { fRun = true; requestAnimationFrame(fLoop); }
+  };
+  function fLoop() {
+    if (fcv.classList.contains('hidden')) { fRun = false; return; }
+    const an = A.analyser;
+    const W = Math.round(fcv.clientWidth), H = Math.round(fcv.clientHeight);
+    if (fcv.width !== W || fcv.height !== H) { fcv.width = W; fcv.height = H; }
+    if (an) {
+      if (!fData) fData = new Uint8Array(an.frequencyBinCount);
+      an.getByteFrequencyData(fData);
+      const step = 3;
+      fg.globalCompositeOperation = 'copy';
+      fg.drawImage(fcv, -step, 0);
+      fg.globalCompositeOperation = 'source-over';
+      fg.clearRect(W - step, 0, step, H);
+      const bins = Math.floor(fData.length * 0.42);
+      for (let y = 0; y < H; y += 2) {
+        const b = Math.floor((1 - y / H) * bins);
+        const e = Math.pow(fData[b] / 255, 2.4);
+        if (e < 0.015) continue;
+        const gg = Math.max(0, e - 0.6) * 500;
+        fg.fillStyle = 'rgba(255,' + (gg * 0.6 | 0) + ',' + (gg * 0.5 | 0) + ',' + Math.min(1, e * 1.7).toFixed(3) + ')';
+        fg.fillRect(W - step, y, step, 2);
+      }
+      fg.globalCompositeOperation = 'destination-out';
+      fg.fillStyle = 'rgba(0,0,0,.025)'; fg.fillRect(0, 0, W, H);
+      fg.globalCompositeOperation = 'source-over';
+    }
+    requestAnimationFrame(fLoop);
+  }
 })();
