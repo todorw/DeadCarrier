@@ -605,4 +605,37 @@
     }
     requestAnimationFrame(fLoop);
   }
+
+  /* ================= kinetic text screens ================= */
+  UI.kinetic = async function (container, lines, opts) {
+    const o = opts || {};
+    const box = typeof container === 'string' ? $(container) : container;
+    box.innerHTML = '';
+    for (const L of lines) {
+      if (UI._skip) break;
+      if (L.clear) { box.innerHTML = ''; continue; }
+      if (L.wait) { await U.wait(L.wait); continue; }
+      if (L.tags) {
+        const t = el('div', 'tags');
+        for (const tg of L.tags) t.appendChild(el('span', tg.c, U.esc(tg.t)));
+        box.appendChild(t);
+        A.sfx('type', { gain: 0.25 });
+        await U.wait(L.hold || 700);
+        continue;
+      }
+      if (L.stamp) {
+        const s = el('span', 'stamp', U.esc(L.stamp)); box.appendChild(s);
+        A.sfx('stamp', { gain: 0.6 });
+        await U.wait(L.hold || 1200);
+        continue;
+      }
+      const line = el('div', 'line');
+      const ws = words(L.t);
+      const spans = ws.map(w => { const s = el('span', 'w' + (w.red ? ' r' : ''), U.esc(w.w)); line.appendChild(s); return s; });
+      box.appendChild(line);
+      for (const s of spans) { s.classList.add('on'); if (o.tick) A.sfx('detent', { gain: 0.08 }); await U.wait(L.wordMs || o.wordMs || 170); }
+      await U.wait(L.hold != null ? L.hold : 1400);
+      if (L.keep !== true) { line.style.transition = 'opacity .5s'; line.style.opacity = '0'; await U.wait(500); line.remove(); }
+    }
+  };
 })();
