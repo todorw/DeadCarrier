@@ -638,4 +638,100 @@
       if (L.keep !== true) { line.style.transition = 'opacity .5s'; line.style.opacity = '0'; await U.wait(500); line.remove(); }
     }
   };
+
+  /* ================= class photograph (procedural) ================= */
+  UI.classPhoto = function () {
+    const W = 1200, H = 800, IN = 34;
+    const { lin, rad, mk, fbm } = Scene;
+    const r = U.seeded(1968);
+    // 1. the scene in the print (gets softened and toned afterwards)
+    const p = mk(W, H), g = p.getContext('2d');
+    g.fillStyle = lin(g, 0, 0, 0, H, [[0, '#8f8b84'], [0.62, '#a19c94'], [0.63, '#6f6b65'], [1, '#55524d']]);
+    g.fillRect(0, 0, W, H);
+    for (let i = 0; i < 6; i++) { // tall dormitory windows, blown out
+      const x = 60 + i * 200;
+      g.fillStyle = '#d8d4cc'; g.fillRect(x, 40, 110, 230);
+      g.fillStyle = '#9c978f'; g.fillRect(x + 52, 40, 6, 230); g.fillRect(x, 120, 110, 5);
+    }
+    g.fillStyle = 'rgba(40,38,35,.35)'; g.fillRect(0, 290, W, 6);
+    const kids = [];
+    const rows = [{ y: 312, n: 12, s: 0.8 }, { y: 420, n: 12, s: 0.9 }, { y: 538, n: 11, s: 1.0 }];
+    rows.forEach((row, ri) => {
+      for (let i = 0; i < row.n; i++) {
+        const x = 110 + (i + (row.n === 11 ? 0.5 : 0)) * (900 / 11) + (r() - 0.5) * 10;
+        kids.push({ x, y: row.y + (r() - 0.5) * 8, s: row.s * (0.92 + r() * 0.14), ri, i, cloth: 30 + r() * 34, skin: 150 + r() * 26, hair: 24 + r() * 36, girl: r() < 0.5, collar: r() < 0.7, tilt: (r() - 0.5) * 0.12 });
+      }
+    });
+    for (const k of kids) {
+      const { x, y, s } = k;
+      // body + shoulders
+      const c = k.cloth | 0;
+      g.fillStyle = 'rgb(' + c + ',' + c + ',' + c + ')';
+      g.beginPath();
+      g.moveTo(x - 44 * s, y + 170 * s);
+      g.bezierCurveTo(x - 46 * s, y + 70 * s, x - 36 * s, y + 46 * s, x - 10 * s, y + 38 * s);
+      g.lineTo(x + 10 * s, y + 38 * s);
+      g.bezierCurveTo(x + 36 * s, y + 46 * s, x + 46 * s, y + 70 * s, x + 44 * s, y + 170 * s);
+      g.fill();
+      if (k.collar) { g.fillStyle = '#c4bfb5'; g.beginPath(); g.moveTo(x - 15 * s, y + 38 * s); g.lineTo(x, y + 58 * s); g.lineTo(x + 15 * s, y + 38 * s); g.lineTo(x + 6 * s, y + 36 * s); g.lineTo(x, y + 44 * s); g.lineTo(x - 6 * s, y + 36 * s); g.fill(); }
+      // neck + head
+      const sk = k.skin | 0;
+      g.fillStyle = 'rgb(' + (sk - 20) + ',' + (sk - 20) + ',' + (sk - 20) + ')'; g.fillRect(x - 7 * s, y + 18 * s, 14 * s, 22 * s);
+      g.save(); g.translate(x, y); g.rotate(k.tilt);
+      g.fillStyle = rad(g, -4 * s, -4 * s, 2 * s, 28 * s, [[0, 'rgb(' + sk + ',' + sk + ',' + sk + ')'], [1, 'rgb(' + (sk - 45) + ',' + (sk - 45) + ',' + (sk - 45) + ')']]);
+      g.beginPath(); g.ellipse(0, 0, 20 * s, 25 * s, 0, 0, Math.PI * 2); g.fill();
+      // features: just shadows, the way an old print loses them
+      g.fillStyle = 'rgba(30,28,26,.5)';
+      g.beginPath(); g.ellipse(-7 * s, -1 * s, 3.2 * s, 2.2 * s, 0, 0, Math.PI * 2); g.ellipse(7 * s, -1 * s, 3.2 * s, 2.2 * s, 0, 0, Math.PI * 2); g.fill();
+      g.fillStyle = 'rgba(40,36,34,.3)'; g.fillRect(-5 * s, 11 * s, 10 * s, 1.6 * s);
+      // hair
+      const hc = k.hair | 0;
+      g.fillStyle = 'rgb(' + hc + ',' + hc + ',' + hc + ')';
+      g.beginPath(); g.ellipse(0, -10 * s, 21.5 * s, 17 * s, 0, Math.PI * 1.02, Math.PI * 1.98); g.fill();
+      g.fillRect(-21 * s, -12 * s, 5 * s, 14 * s); g.fillRect(16 * s, -12 * s, 5 * s, 14 * s);
+      if (k.girl) { // a white bow
+        g.fillStyle = '#dcd8d0';
+        g.beginPath(); g.ellipse(-11 * s, -27 * s, 12 * s, 8 * s, -0.4, 0, Math.PI * 2); g.ellipse(11 * s, -27 * s, 12 * s, 8 * s, 0.4, 0, Math.PI * 2); g.fill();
+      }
+      g.restore();
+    }
+    // the governess at the end of the row
+    g.fillStyle = '#2b2927';
+    g.beginPath(); g.moveTo(1060, 800); g.bezierCurveTo(1058, 420, 1070, 360, 1102, 352); g.lineTo(1138, 352); g.bezierCurveTo(1170, 360, 1180, 420, 1178, 800); g.fill();
+    g.fillStyle = '#c4bfb5'; g.beginPath(); g.moveTo(1104, 352); g.lineTo(1120, 372); g.lineTo(1136, 352); g.fill();
+    g.fillStyle = rad(g, 1114, 304, 4, 36, [[0, '#a8a39b'], [1, '#6d6964']]);
+    g.beginPath(); g.ellipse(1120, 310, 25, 31, 0, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#2e2c29'; g.beginPath(); g.ellipse(1120, 296, 27, 20, 0, Math.PI * 1.03, Math.PI * 1.97); g.fill();
+    g.beginPath(); g.arc(1120, 274, 11, 0, Math.PI * 2); g.fill();
+    g.fillStyle = 'rgba(30,28,26,.5)'; g.fillRect(1108, 306, 7, 3); g.fillRect(1126, 306, 7, 3);
+
+    // 2. print it: soft focus, monochrome, a little sepia
+    const c = mk(W, H), o = c.getContext('2d');
+    o.fillStyle = '#e7e1d3'; o.fillRect(0, 0, W, H);
+    o.save();
+    o.beginPath(); o.rect(IN, IN, W - IN * 2, H - IN * 2 - 44); o.clip();
+    o.filter = 'blur(1.4px) grayscale(1) sepia(.32) contrast(1.06) brightness(.97)';
+    o.drawImage(p, 0, 0);
+    o.filter = 'none';
+    const n = fbm(300, 200, 71, [[30, 0.5], [6, 0.4], [2, 0.5]]);
+    o.globalCompositeOperation = 'overlay'; o.globalAlpha = 0.45; o.drawImage(n, 0, 0, W, H);
+    o.globalCompositeOperation = 'source-over'; o.globalAlpha = 1;
+    o.fillStyle = rad(o, W / 2, H / 2 - 20, H * 0.3, W * 0.62, [[0, 'rgba(40,30,20,0)'], [1, 'rgba(40,30,20,.55)']]);
+    o.fillRect(0, 0, W, H);
+    for (let i = 0; i < 260; i++) { o.fillStyle = r() < 0.6 ? 'rgba(240,235,225,' + (0.2 + r() * 0.5) + ')' : 'rgba(20,16,12,' + (0.2 + r() * 0.4) + ')'; o.fillRect(IN + r() * (W - IN * 2), IN + r() * (H - IN * 2), 1 + r() * 2, 1 + r() * 2); }
+    o.strokeStyle = 'rgba(245,240,230,.35)'; o.lineWidth = 2; o.beginPath(); o.moveTo(IN, 250); o.bezierCurveTo(400, 236, 760, 262, W - IN, 244); o.stroke();
+    o.restore();
+    // 3. caption strip and the red pencil, which are on the paper, not in the photograph
+    o.fillStyle = '#2b2622'; o.font = '500 20px "IBM Plex Mono", monospace'; o.textAlign = 'left';
+    o.fillText('ИНТЕРНАТ № 4 · ПЕРВОМАЙСК-17 · 1968', IN + 6, H - 42);
+    o.textAlign = 'right'; o.fillText('ГРУППА «КОЛЫБЕЛЬ»', W - IN - 6, H - 42);
+    const t = kids.find(k => k.ri === 1 && k.i === 6);
+    o.strokeStyle = 'rgba(178,28,20,.9)'; o.lineWidth = 4; o.lineCap = 'round';
+    o.beginPath(); o.ellipse(t.x + 2, t.y + 4, 40, 48, 0.2, 0.35, Math.PI * 2.15); o.stroke();
+    o.fillStyle = 'rgba(178,28,20,.95)'; o.font = '600 42px "Caveat", cursive'; o.textAlign = 'center';
+    o.fillText('371', t.x + 64, t.y - 46);
+    return c;
+  };
+
+  window.UI = UI;
 })();
