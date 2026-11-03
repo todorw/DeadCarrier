@@ -108,4 +108,92 @@
     if (id === 'vera_note') S.noteVisible = false; // it lives in the folder now
   };
   G._startNight = (n, name) => { fresh(); G.name = name || 'ALEKSEI VOLKOV'; G.first = G.name.split(' ')[0]; leaveTitle(); return startNight(n); };
+
+  /* ================= notebook ================= */
+  function blankPage(title) { return { title: title || '', date: '', cells: new Array(95).fill(''), locked: false, sheet: null, result: null, note: '' }; }
+  function resetNotebook() {
+    const d = Story.nights[G.night];
+    G.np = { pages: [blankPage(d.date.split(' ').slice(0, 2).join(' ').toLowerCase())], cur: 0, cursor: 0 };
+    G.np.pages[0].date = 'NIGHT ' + G.night;
+  }
+  function page() { return G.np.pages[G.np.cur]; }
+  function pageGroups(p) { const g = []; for (let i = 0; i < 18; i++) g.push(p.cells.slice(5 + i * 5, 10 + i * 5).map(c => c || '?').join('')); return g; }
+  function syncSceneNotepad() {
+    const p = G.np.pages.find(pp => pp.cells.some(Boolean)) || page();
+    const rows = [];
+    const ind = p.cells.slice(0, 5).join('');
+    if (ind) rows.push('№ ' + ind);
+    const gs = pageGroups(p).map(g => g.replace(/\?/g, ' ').trimEnd());
+    let last = gs.length - 1; while (last >= 0 && !gs[last].trim()) last--;
+    for (let i = 0; i <= last; i += 4) rows.push(gs.slice(i, Math.min(i + 4, last + 1)).join('  '));
+    Scene.setNotepad(rows);
+  }
+  G.typeDigit = function (d) {
+    let p = page();
+    if (p.locked) {
+      // never lose a digit while she's reading: jump to a clean page
+      let i = G.np.pages.findIndex(pp => !pp.locked && !pp.cells.some(Boolean));
+      if (i < 0) { G.np.pages.push(blankPage('p. ' + (G.np.pages.length + 1))); G.np.pages[G.np.pages.length - 1].date = 'NIGHT ' + G.night; i = G.np.pages.length - 1; }
+      G.np.cur = i; G.np.cursor = 0; p = page();
+      UI.toast('That page is already written. Turned to a clean one.', 2200);
+    }
+    p.cells[G.np.cursor] = d;
+    G.np.cursor = Math.min(94, G.np.cursor + 1);
+    A.pencil();
+    afterEdit();
+  };
+  G.backspace = function () {
+    const p = page(); if (p.locked) return;
+    if (G.np.cursor === 94 && p.cells[94]) p.cells[94] = '';
+    else { G.np.cursor = Math.max(0, G.np.cursor - 1); p.cells[G.np.cursor] = ''; }
+    A.sfx('pencil', { gain: 0.12, bp: { f0: 1600, q: 0.6 }, rate: 0.6 });
+    afterEdit();
+  };
+  G.del = function () { const p = page(); if (p.locked) return; p.cells[G.np.cursor] = ''; afterEdit(); };
+  G.tabGroup = function (dir) { const slot = Math.floor(G.np.cursor / 5); G.np.cursor = U.clamp((slot + dir) * 5, 0, 90); UI.NP.render(); };
+  G.moveCursor = function (d) { G.np.cursor = U.clamp(G.np.cursor + d, 0, 94); UI.NP.render(); };
+  function afterEdit() {
+    const p = page();
+    if (p.sheet) evaluate(p);
+    UI.NP.render();
+    syncSceneNotepad();
+    if (UI.view === 'decode') UI.Pad.render();
+  }
+  G.npAction = function (act, btn) {
+    A.paper(0.35);
+    const np = G.np;
+    if (act === 'prev') { np.cur = Math.max(0, np.cur - 1); np.cursor = 0; }
+    if (act === 'next') { np.cur = Math.min(np.pages.length - 1, np.cur + 1); np.cursor = 0; }
+    if (act === 'new') {
+      if (np.pages.length >= 8) { UI.toast('The notebook is nearly full.'); return; }
+      np.pages.push(blankPage('p. ' + (np.pages.length + 1))); np.pages[np.pages.length - 1].date = 'NIGHT ' + G.night; np.cur = np.pages.length - 1; np.cursor = 0;
+    }
+    if (act === 'erase') {
+      const p = page();
+      if (p.locked) { UI.toast('You can\'t bring yourself to erase it.'); return; }
+      if (btn.dataset.armed) { p.cells.fill(''); p.sheet = null; p.result = null; np.cursor = 0; delete btn.dataset.armed; btn.textContent = 'ERASE PAGE'; syncSceneNotepad(); }
+      else { btn.dataset.armed = '1'; btn.textContent = 'SURE?'; setTimeout(() => { delete btn.dataset.armed; btn.textContent = 'ERASE PAGE'; }, 2200); }
+    }
+    UI.NP.render();
+    if (UI.view === 'decode') UI.Pad.render();
+  };
+  G.autoNewPage = function () {
+    if (!page().cells.some(Boolean)) return;
+    const empty = G.np.pages.findIndex(p => !p.cells.some(Boolean) && !p.locked);
+    if (empty >= 0) G.np.cur = empty;
+    else { G.np.pages.push(blankPage('p. ' + (G.np.pages.length + 1))); G.np.pages[G.np.pages.length - 1].date = 'NIGHT ' + G.night; G.np.cur = G.np.pages.length - 1; }
+    G.np.cursor = 0;
+    UI.NP.render();
+    UI.toast('New page in the notebook.', 2000);
+  };
+  G.sleepPage = function (id, title) {
+    const m = G.messages[id];
+    const p = blankPage(title);
+    p.locked = true; p.note = '(I don\'t remember writing this)'; p.date = 'NIGHT ' + (G.night - 1);
+    const digits = (m.indicator + m.groups.join('')).split('');
+    digits.forEach((d, i) => { p.cells[i] = d; });
+    G.np.pages.unshift(p);
+    G.np.cur = 0;
+    syncSceneNotepad();
+  };
 })();
