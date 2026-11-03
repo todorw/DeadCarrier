@@ -196,4 +196,48 @@
     G.np.cur = 0;
     syncSceneNotepad();
   };
+
+  /* ================= the pad ================= */
+  const range = (a, n) => Array.from({ length: n }, (_, i) => String(a + i));
+  G.padSeries = function () {
+    const s = [{ id: '402', sheets: range(40211, 26) }];
+    if (G.flags.greyPad) s.push({ id: '77', sheets: range(77101, 12) });
+    return s;
+  };
+  G.sheetState = id => TORN.has(id) ? 'torn' : G.burned[id] ? 'burned' : 'ok';
+  function firstUsable(series) { const i = series.sheets.findIndex(id => G.sheetState(id) === 'ok'); return i < 0 ? 0 : i; }
+  G.padStep = function (d) {
+    const ser = G.padSeries().find(s => s.id === G.pad.series);
+    G.pad.idx[ser.id] = U.clamp((G.pad.idx[ser.id] || 0) + d, 0, ser.sheets.length - 1);
+    A.flip();
+    UI.Pad.render();
+  };
+  G.padGoto = function (v) {
+    for (const ser of G.padSeries()) {
+      const i = ser.sheets.indexOf(v);
+      if (i >= 0) { G.pad.series = ser.id; G.pad.idx[ser.id] = i; A.flip(); UI.Pad.render(); return; }
+    }
+    const grey = v.startsWith('77');
+    UI.toast(grey && !G.flags.greyPad ? 'There is no sheet ' + v + ' in the red pad.' : 'No sheet ' + v + ' in this pad.', 2600);
+  };
+  function curSheet() { const ser = G.padSeries().find(s => s.id === G.pad.series); return ser.sheets[G.pad.idx[ser.id] || 0]; }
+  G.laySheet = function () {
+    const id = curSheet();
+    if (G.sheetState(id) !== 'ok') return;
+    const p = page();
+    p.sheet = id;
+    A.paper(0.6);
+    evaluate(p, true);
+    UI.NP.render(); UI.Pad.render();
+  };
+  G.burnSheet = async function () {
+    const id = curSheet(), p = page();
+    if (!(p.sheet === id && p.result && p.result.ok)) return;
+    A.sfx('burn', { gain: 0.7 });
+    await UI.Pad.burn();
+    G.burned[id] = true;
+    G.flags['burned_' + id] = true;
+    UI.Pad.render();
+    UI.toast('Sheet ' + id + ' is ash.', 2000);
+  };
 })();
