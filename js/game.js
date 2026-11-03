@@ -53,4 +53,59 @@
     S.fadeTarget = 0;
     await UI.caption(U.fmtTime(m) + '.', { small: true, hold: 1200 });
   };
+
+  /* ================= broadcast plumbing ================= */
+  let txListeners = [];
+  G.emitTx = function (k, m, x) {
+    const hits = txListeners.filter(l => l.id === m.id && l.k === k && l.tok === G.token);
+    txListeners = txListeners.filter(l => !(l.once && hits.includes(l)) && l.tok === G.token);
+    for (const l of hits) { try { l.fn(x); } catch (e) { console.error(e); } }
+  };
+  G.onTx = (id, k, fn) => txListeners.push({ id, k, fn, tok: G.token });
+  G.waitTx = (id, k) => new Promise((res, rej) => {
+    const tok = G.token;
+    txListeners.push({ id, k, fn: res, once: true, tok });
+    G.until(() => G.token !== tok).catch(() => rej(CANCEL));
+  });
+  G.message = function (id, def) {
+    const m = { id, station: def.station, call: def.call, indicator: def.sheet, groups: Cipher.encrypt(def.text, def.sheet), text: Cipher.clean(def.text), night: G.night };
+    G.messages[id] = m;
+    return m;
+  };
+  G.transmit = function (id) {
+    const m = G.messages[id];
+    const st = Stations[m.station];
+    st.onEvent = G.emitTx;
+    st.transmit(m);
+  };
+  G.repeat = async function (id, gap) {
+    const tok = G.token;
+    try {
+      while (G.token === tok && !G.isRead(id)) {
+        await G.waitTx(id, 'end');
+        await G.sleep(gap);
+        if (G.token !== tok || G.isRead(id)) break;
+        G.transmit(id);
+      }
+    } catch (e) { /* night ended */ }
+  };
+  G.isRead = id => !!G.read[id];
+  G.tunedTo = (f, tol) => A.radio.on && Math.abs(A.radio.freq - f) <= (tol == null ? 2 : tol);
+
+  /* ================= narration ================= */
+  G.objective = t => UI.objective(t);
+  G.say = (lines, o) => UI.say(lines, o);
+  G.caption = (t, o) => UI.caption(t, o);
+  G.toast = (h, ms) => UI.toast(h, ms);
+  G.unlock = function (id, o) {
+    if (G.docs.includes(id)) return;
+    G.docs.push(id);
+    G.docsNew.add(id);
+    if (!(o && o.silent)) UI.toast('Added to the folder: <b>' + U.esc(Story.docs[id].title) + '</b>', 3200);
+  };
+  G.onDocRead = function (id) {
+    G.flags['seen_' + id] = true;
+    if (id === 'vera_note') S.noteVisible = false; // it lives in the folder now
+  };
+  G._startNight = (n, name) => { fresh(); G.name = name || 'ALEKSEI VOLKOV'; G.first = G.name.split(' ')[0]; leaveTitle(); return startNight(n); };
 })();
