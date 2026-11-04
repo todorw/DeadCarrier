@@ -287,4 +287,33 @@
     }, 55);
     UI.toast('Decoded. Logged in the folder.', 2600);
   }
+
+  /* ================= telephone ================= */
+  let phone = null;
+  G.phoneCall = function (o) {
+    return new Promise(res => {
+      const tok = G.token;
+      setTimeout(() => {
+        if (tok !== G.token) { res(false); return; }
+        phone = { onAnswer: o.onAnswer, res, rings: 0 };
+        S.ringing = true; A.ring(true);
+        phone.iv = setInterval(() => {
+          if (!phone) return;
+          phone.rings++;
+          if (phone.rings >= (o.rings || 8) || tok !== G.token) { const p = phone; G.phoneStop(); p.res(false); }
+        }, 4000);
+      }, (o.delay || 0) * 1000);
+    });
+  };
+  G.phoneStop = function () {
+    if (phone) clearInterval(phone.iv);
+    phone = null; S.ringing = false; A.ring(false);
+  };
+  async function answerPhone() {
+    const p = phone;
+    G.phoneStop();
+    A.sfx('pickup', { gain: 0.7, pan: -0.3 });
+    try { await p.onAnswer(); } catch (e) { /* ignore */ }
+    p.res(true);
+  }
 })();
