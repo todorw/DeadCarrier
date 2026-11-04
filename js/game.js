@@ -374,4 +374,49 @@
       A.tape.onEnd = () => UI.deck('stop');
     }
   };
+
+  /* ================= desk interactions ================= */
+  G.toggleLamp = function () {
+    if (G.sleepWait) {
+      S.lampTarget = 0;
+      A.sfx('switch', { gain: 0.55, pan: 0.5 });
+      const r = G.sleepWait; G.sleepWait = null; r();
+      return;
+    }
+    S.lampTarget = S.lampTarget ? 0 : 1;
+    A.sfx('switch', { gain: 0.55, pan: 0.5 });
+  };
+  G.waitSleep = function (text) {
+    G.objective(text || 'Turn off the lamp and sleep.');
+    G.flags.canSleep = true;
+    return new Promise(res => { G.sleepWait = res; });
+  };
+  G.toggleBlinds = function () {
+    S.blindsTarget = S.blindsTarget > 0.5 ? 0 : 1;
+    A.sfx('paper2', { gain: 0.5, bp: { f0: 900, q: 0.5 }, rate: 0.7, pan: -0.5 });
+    A.sfx('click', { gain: 0.3, pan: -0.5, delay: 0.4 });
+    $('#blinds-btn').textContent = S.blindsTarget > 0.5 ? 'LOWER THE BLINDS' : 'RAISE THE BLINDS';
+  };
+  async function interact(id) {
+    switch (id) {
+      case 'radio': case 'recorder': case 'notepad':
+        A.sfx('click', { gain: 0.15 });
+        G.openView('listen'); break;
+      case 'pad': A.flip(); G.openView('decode'); break;
+      case 'folder': A.paper(0.5); G.openView('dossier'); break;
+      case 'card': A.paper(0.5); G.unlock('vera_note', { silent: true }); G.openView('dossier', 'vera_note'); break;
+      case 'photo': if (G.hooks.photo) G.hooks.photo(); break;
+      case 'phone':
+        if (phone) { answerPhone(); break; }
+        if (G.hooks.phone) { G.hooks.phone(); break; }
+        A.sfx('pickup', { gain: 0.5, pan: -0.3 });
+        await UI.caption('THE LINE HUMS. NOBODY THERE.', { small: true });
+        break;
+      case 'window': G.openView('window'); if (G.hooks.window) G.hooks.window(); break;
+      case 'lamp': G.toggleLamp(); break;
+      case 'clock': UI.caption(U.fmtTime(G.clock.t) + '.', { small: true, hold: 1000 }); break;
+      case 'calendar': UI.say(['DECEMBER 1991. VERA CROSSED OUT EVERY DAY UP TO THE 25TH.', 'THE 26TH IS CIRCLED. IN *RED.*'], { small: true }); break;
+      case 'mug': UI.caption('COLD. I MADE IT AT MIDNIGHT.', { small: true }); break;
+    }
+  }
 })();
