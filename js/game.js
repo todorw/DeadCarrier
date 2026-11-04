@@ -316,4 +316,62 @@
     try { await p.onAnswer(); } catch (e) { /* ignore */ }
     p.res(true);
   }
+
+  /* ================= receiver ================= */
+  let lastDetent = 0;
+  G.setFreq = function (f) {
+    const nf = U.clamp(Math.round(f), BAND.min, BAND.max);
+    if (nf === A.radio.freq) return;
+    A.radio.freq = nf; S.freq = nf;
+    const now = performance.now();
+    if (now - lastDetent > 28) { A.detent(); lastDetent = now; }
+  };
+  G.setVolume = function (v) { A.setVolume(U.clamp(v, 0, 1)); S.vol = A.radio.vol; };
+  G.togglePower = function () {
+    S.radioOn = !S.radioOn;
+    A.setPower(S.radioOn);
+    A.sfx('switch', { gain: 0.6 });
+    if (!S.radioOn && A.radio.tx) G.setTx(false);
+  };
+  G.plateClick = async function () {
+    if (S.txOpen) { UI.toast('Hold <kbd>Space</kbd>, or press and hold the red key, to transmit.', 3000); return; }
+    if (!G.flags.plateKnown) {
+      await UI.caption('THE SCREWS ARE PAINTED OVER. VERA\'S TAPE SAYS *DO NOT ANSWER.*', { small: true });
+      return;
+    }
+    for (let i = 0; i < 4; i++) A.sfx('detent', { gain: 0.7, delay: i * 0.4, rate: 0.55 });
+    A.sfx('click', { gain: 0.5, delay: 1.8 });
+    await U.wait(2000);
+    S.txOpen = true; G.flags.txOpen = true;
+    $('#ptt-hint').classList.remove('hidden');
+    $('#howto-tx').classList.remove('hidden');
+    await UI.caption('UNDER THE PLATE: A SWITCH, A LAMP, AND A *RED KEY.*', { small: true });
+  };
+  let txWarn = null;
+  G.setTx = function (on) {
+    if (on && (!S.txOpen || A.radio.tx)) return;
+    if (on && !S.radioOn) { UI.toast('The receiver is off.'); return; }
+    if (!on && !A.radio.tx) return;
+    A.setTx(on); S.tx = on;
+    A.sfx('switch', { gain: 0.5, rate: on ? 0.7 : 0.9 });
+    clearTimeout(txWarn);
+    if (on && !(G.finale && G.finale.active) && !G.flags['txWarned' + G.night]) {
+      txWarn = setTimeout(async () => {
+        if (!A.radio.tx) return;
+        G.flags['txWarned' + G.night] = true;
+        A.knock(3, { gain: 0.9 });
+        await U.wait(1400);
+        UI.say(['SOMEONE ON THE LANDING.', 'THEY HEARD *THAT.*'], { small: true });
+      }, 2600);
+    }
+  };
+  G.tape = function (cmd) {
+    if (cmd === 'rec') { A.tapeRecord(); UI.deck('rec'); UI.toast('Recording what the receiver hears.', 1800); }
+    if (cmd === 'stop') { A.tapeStop(); UI.deck('stop'); }
+    if (cmd === 'play') {
+      if (!A.tapePlay()) { UI.toast('The tape is blank. Press REC while she reads.', 2400); UI.deck('stop'); return; }
+      UI.deck('play');
+      A.tape.onEnd = () => UI.deck('stop');
+    }
+  };
 })();
