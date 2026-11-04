@@ -240,4 +240,51 @@
     UI.Pad.render();
     UI.toast('Sheet ' + id + ' is ash.', 2000);
   };
+
+  function evaluate(p, fresh) {
+    const sheet = p.sheet;
+    const typed = pageGroups(p);
+    const msg = Object.values(G.messages).find(m => m.indicator === sheet && !m.activation);
+    let count;
+    if (msg) count = msg.groups.length;
+    else { count = 0; typed.forEach((g, i) => { if (/\d/.test(g)) count = i + 1; }); }
+    const groups = typed.slice(0, Math.max(1, count));
+    if (!groups.some(g => /\d/.test(g))) { p.result = { html: '', verdict: 'Nothing written on this page yet.' }; return; }
+    const dec = Cipher.decrypt(groups, sheet);
+    const garb = U.esc(dec.text).replace(/·/g, '<span class="bad">·</span>');
+    if (!msg) { p.result = { html: garb, verdict: 'Nothing resolves. This isn\'t the sheet these numbers were made with.' }; return; }
+    let wrong = 0;
+    msg.groups.forEach((g, i) => { for (let j = 0; j < 5; j++) if (typed[i][j] !== g[j]) wrong++; });
+    const total = msg.groups.length * 5;
+    const ind = p.cells.slice(0, 5).join('');
+    const indNote = ind && ind !== sheet ? ' (Your first group says ' + ind + ', not ' + sheet + '.)' : '';
+    if (wrong <= 3) {
+      const was = p.result && p.result.ok;
+      p.result = { ok: true, html: U.esc(msg.text), verdict: wrong ? 'A few digits are off, but it reads.' : 'It reads cleanly.' };
+      if (!was) onRead(msg, p);
+    } else if (wrong > total * 0.55) {
+      p.result = { html: garb, verdict: 'It barely resolves. Most of the groups are missing or wrong — catch the next repeat, or use the tape.' + indNote };
+    } else {
+      p.result = { html: garb, verdict: 'Parts of it read. Some groups are wrong — compare them with the next repeat, or play the tape back.' + indNote };
+    }
+  }
+  function onRead(msg, p) {
+    if (G.read[msg.id]) return;
+    G.read[msg.id] = true;
+    A.sfx('stamp', { gain: 0.35 });
+    const freq = msg.station === 'lullaby' ? FREQ.LULLABY : (msg.id === 'n3D' ? FREQ.DIRECTORATE : '');
+    G.log.push({ head: 'NIGHT ' + G.night + ' · ' + (msg.id === 'n2s' ? '04:12 · (in my sleep)' : U.fmtTime(G.clock.t)) + ' · ' + freq + ' kHz · SHEET ' + msg.indicator, text: msg.text });
+    // typewriter reveal
+    const full = p.result.html;
+    let n = 0;
+    p.result.html = '';
+    const iv = setInterval(() => {
+      n += 1;
+      p.result.html = U.esc(msg.text.slice(0, n));
+      if (n % 2 === 0) A.sfx('type', { gain: 0.18, rate: U.rand(0.9, 1.1) });
+      UI.NP.render();
+      if (n >= msg.text.length) { clearInterval(iv); p.result.html = full; UI.NP.render(); UI.Pad.render(); }
+    }, 55);
+    UI.toast('Decoded. Logged in the folder.', 2600);
+  }
 })();
