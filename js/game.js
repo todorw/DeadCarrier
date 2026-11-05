@@ -489,4 +489,61 @@
     }
     return tok;
   }
+  G.endNight = async function () {
+    G.objective('');
+    G.inNight = false;
+    UI.open('desk');
+    await U.wait(800);
+    S.fadeTarget = 1;
+    A.setRoom(0.2);
+    await U.wait(2600);
+    S.radioOn = false; A.setPower(false);
+    A.clearStations();
+    G.token++;
+    if (G.night >= 4) return;
+    await startNight(G.night + 1);
+  };
+  async function showNightCard(n, def) {
+    const card = $('#night-card');
+    card.innerHTML = '';
+    card.append(U.el('div', 'tag-red', 'NIGHT ' + String(n).padStart(2, '0')),
+      U.el('div', 'big cond', U.esc(def.date)),
+      U.el('div', 'tape', 'FLAT 9-14 · ' + U.fmtTime(def.start)),
+      U.el('div', 'mono dim', ['', 'Liberty Prospekt 6, ninth floor.', 'The second night.', 'Nobody to tell.', 'The last night.'][n]));
+    $('#s-card').classList.remove('hidden');
+    A.sfx('type', { gain: 0.3 });
+    await U.wait(4200);
+    $('#s-card').classList.add('hidden');
+  }
+
+  /* ================= endings ================= */
+  G.finish = async function (id, lines, title, sub) {
+    G.inNight = false;
+    G.token++;
+    UI.open('desk'); UI.hud(false); UI.clearCaptions();
+    A.clearStations(); A.setRoom(0); A.setTension(0); A.heartbeat(false); G.phoneStop();
+    $('#ptt-hint').classList.add('hidden');
+    const seen = new Set(U.store.get(END_KEY, [])); seen.add(id); U.store.set(END_KEY, [...seen]);
+    U.store.del(SAVE_KEY);
+    $('#s-end').classList.remove('hidden');
+    $('#end-final').classList.add('hidden');
+    UI.Fall.show(true);
+    // a faint carrier under the epilogue
+    Stations.setup(5); Stations.lullaby.setMode('off');
+    A.setPower(true); G.setFreq(6000); A.setVolume(0.35);
+    await U.wait(1200);
+    $('#end-kinetic').classList.remove('hidden');
+    await UI.kinetic('#end-kinetic', lines, { wordMs: 120 });
+    $('#end-kinetic').innerHTML = '';
+    $('#end-kinetic').classList.add('hidden');
+    A.setPower(false);
+    const f = $('#end-final');
+    f.innerHTML = '';
+    f.append(U.el('div', 'tag-red', 'ENDING ' + seen.size + ' OF 3'), U.el('div', 'big cond', U.esc(title)), U.el('div', 'tape', U.esc(sub)));
+    const thanks = U.el('div', 'mono dim', 'THANK YOU FOR LISTENING. GOODBYE.');
+    const btn = U.el('button', 'btn', 'RETURN TO TITLE');
+    btn.onclick = () => { $('#s-end').classList.add('hidden'); showTitle(); };
+    f.append(thanks, btn);
+    f.classList.remove('hidden');
+  };
 })();
