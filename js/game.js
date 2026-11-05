@@ -559,4 +559,79 @@
   function fresh() {
     G.flags = {}; G.docs = []; G.docsNew = new Set(); G.log = []; G.burned = {}; G.read = {}; G.messages = {};
   }
+
+  /* ================= main loop ================= */
+  let last = performance.now();
+  function loop(now) {
+    const dt = Math.min(0.1, (now - last) / 1000); last = now;
+    if (!G.paused) {
+      G.realTime += dt;
+      if (G.inNight && G.clock.running && !G.clock.hold) {
+        const rate = G.clock.t >= 3 * 60 && G.clock.rate === 1 / 3 ? 1 / 6 : G.clock.rate;
+        G.clock.t = Math.min(G.clock.cap, G.clock.t + dt * rate);
+      }
+      A.update(dt);
+      if (G.finaleTick) G.finaleTick(dt);
+      pumpWaiters();
+    }
+    S.freq = A.radio.freq; S.meter = A.meter; S.vol = A.radio.vol; S.tx = A.radio.tx;
+    S.clock = U.fmtTime(G.clock.t);
+    S.tapeMoving = A.tape.rec || A.tape.playing; S.recLed = A.tape.rec;
+    Scene.frame(now);
+    requestAnimationFrame(loop);
+  }
+
+  /* ================= input ================= */
+  const canvas = $('#scene');
+  canvas.addEventListener('pointermove', e => {
+    if (UI.view !== 'desk' || !G.inNight) { S.hover = null; UI.tip(null); canvas.style.cursor = 'default'; return; }
+    const h = Scene.hit(e.clientX, e.clientY);
+    S.hover = h ? h.id : null;
+    canvas.style.cursor = h ? 'pointer' : 'default';
+    UI.tip(h ? (h.id === 'phone' && phone ? 'TELEPHONE · ANSWER' : h.label) : null, e.clientX, e.clientY);
+  });
+  canvas.addEventListener('pointerleave', () => { S.hover = null; UI.tip(null); });
+  canvas.addEventListener('click', e => {
+    if (UI.view !== 'desk' || !G.inNight) return;
+    const h = Scene.hit(e.clientX, e.clientY);
+    if (h) { UI.tip(null); interact(h.id); }
+  });
+
+  window.addEventListener('keydown', e => {
+    if (!G.inNight && UI.view !== 'pause') return;
+    const v = UI.view;
+    const typing = document.activeElement && document.activeElement.tagName === 'INPUT';
+    if (e.key === 'Escape') { e.preventDefault(); if (v === 'desk') pause(); else G.closeView(); return; }
+    if (e.code === 'Space' && !typing) {
+      e.preventDefault();
+      if (!e.repeat && S.txOpen && (v === 'desk' || v === 'listen')) G.setTx(true);
+      return;
+    }
+    if (typing) return;
+    if (v === 'listen' || v === 'decode') {
+      if (/^[0-9]$/.test(e.key)) { e.preventDefault(); G.typeDigit(e.key); return; }
+      if (e.key === 'Backspace') { e.preventDefault(); G.backspace(); return; }
+      if (e.key === 'Delete') { e.preventDefault(); G.del(); return; }
+      if (e.key === 'Tab') { e.preventDefault(); G.tabGroup(e.shiftKey ? -1 : 1); return; }
+    }
+    if (v === 'listen') {
+      const big = e.shiftKey ? 10 : 1;
+      if (e.key === 'ArrowLeft') { e.preventDefault(); G.setFreq(A.radio.freq - big); }
+      if (e.key === 'ArrowRight') { e.preventDefault(); G.setFreq(A.radio.freq + big); }
+      if (e.key === 'ArrowUp') { e.preventDefault(); G.setFreq(A.radio.freq + 100); }
+      if (e.key === 'ArrowDown') { e.preventDefault(); G.setFreq(A.radio.freq - 100); }
+    }
+    if (v === 'decode') {
+      if (e.key === 'ArrowLeft') { e.preventDefault(); G.moveCursor(-1); }
+      if (e.key === 'ArrowRight') { e.preventDefault(); G.moveCursor(1); }
+      if (e.key === 'ArrowUp') { e.preventDefault(); G.moveCursor(-30); }
+      if (e.key === 'ArrowDown') { e.preventDefault(); G.moveCursor(30); }
+      if (e.key === 'PageUp') { e.preventDefault(); G.padStep(-1); }
+      if (e.key === 'PageDown') { e.preventDefault(); G.padStep(1); }
+    }
+  });
+  window.addEventListener('keyup', e => { if (e.code === 'Space') { if (G.inNight) e.preventDefault(); G.setTx(false); } });
+  // buttons shouldn't keep focus: Space is the transmit key, not "click again"
+  document.addEventListener('click', e => { const b = e.target.closest('button'); if (b && G.inNight) b.blur(); });
+  window.addEventListener('blur', () => G.setTx(false));
 })();
