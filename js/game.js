@@ -419,4 +419,74 @@
       case 'mug': UI.caption('COLD. I MADE IT AT MIDNIGHT.', { small: true }); break;
     }
   }
+
+  G.openView = function (v, arg) { UI.open(v, arg); if (v === 'decode' && !G.flags.decodeHint) { G.flags.decodeHint = true; UI.toast('Flip to the sheet your first group names. Then <b>lay it under the page</b>.', 6000); } };
+  G.closeView = function () {
+    if (UI.view === 'pause') { resume(); return; }
+    UI.close();
+  };
+
+  /* ================= settings ================= */
+  G.setSetting = function (k, v) {
+    G.settings[k] = v;
+    U.store.set(SET_KEY, G.settings);
+    applySettings();
+  };
+  function applySettings() {
+    A.setMaster(G.settings.volume);
+    S.reduceFlicker = !!G.settings.reduceFlicker;
+    A.onCaption = G.settings.digitCaps ? (txt, id) => { if (/^\d$/.test(txt) && (UI.view === 'listen' || UI.view === 'desk')) UI.digitCaption(txt); } : null;
+  }
+
+  /* ================= nights ================= */
+  async function startNight(n, opts) {
+    G.token++;
+    G.night = n;
+    G.hooks = {};
+    G.finale = null; G.finaleTick = null;
+    G.sleepWait = null;
+    G.phoneStop();
+    UI.clearCaptions();
+    resetNotebook();
+    G.pad = { series: '402', idx: { 402: 0, 77: 0 } };
+    G.pad.idx[402] = firstUsable(G.padSeries()[0]);
+    const def = Story.nights[n];
+    // stage
+    Stations.setup(n);
+    S.radioOn = false; A.setPower(false); A.setTx(false); S.tx = false;
+    S.txOpen = !!G.flags.txOpen && n >= 4; if (!S.txOpen) G.flags.txOpen = false;
+    $('#ptt-hint').classList.toggle('hidden', !S.txOpen);
+    S.lampTarget = 1; S.lamp = 1; S.ringing = false; S.photoVisible = false; S.greyPad = !!G.flags.greyPad; S.noteVisible = false;
+    S.flickerOn = false;
+    A.setTension(0); A.heartbeat(false);
+    A.tapeStop(); A.tape.len = 0; A.tape.events = []; A.tape.extra = n === 4 ? [{ rel: 1.4, name: 'z_goodnight', close: true, gain: 0.55 }] : null;
+    UI.deck('stop');
+    G.setFreq(n === 1 ? 4312 : A.radio.freq || 4312);
+    G.clock = { t: def.start, running: true, hold: false, rate: 1 / 3, cap: n === 4 ? 6 * 60 : 4 * 60 + 50 };
+    syncSceneNotepad();
+    save();
+    // night card
+    UI.open('desk');
+    UI.hud(false);
+    UI.Fall.show(false);
+    $('#howto-tx').classList.toggle('hidden', !S.txOpen);
+    S.fadeTarget = 1; S.fade = 1;
+    await showNightCard(n, def);
+    UI.hud(true, n, def.date);
+    A.setRoom(1);
+    S.fadeTarget = 0;
+    G.inNight = true;
+    const tok = G.token;
+    def.run(G).catch(e => { if (e !== CANCEL) console.error(e); });
+    // the easter egg: whoever wanders the band finds her still calling Vera
+    if (!G.flags.ghostHeard) {
+      G.once(() => G.tunedTo(FREQ.GHOST, 1.5) && A.stations.ghost && A.stations.ghost.level > 0.2 && UI.view === 'listen', async () => {
+        G.flags.ghostHeard = true;
+        await U.wait(6000);
+        if (!G.tunedTo(FREQ.GHOST, 2)) return;
+        UI.say(['ANOTHER MUSIC BOX. SLOWER.', 'SHE IS CALLING *370.*', 'SHE IS STILL CALLING VERA.'], { small: true });
+      });
+    }
+    return tok;
+  }
 })();
