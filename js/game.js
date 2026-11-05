@@ -546,4 +546,17 @@
     f.append(thanks, btn);
     f.classList.remove('hidden');
   };
+
+  /* ================= save ================= */
+  function save() {
+    U.store.set(SAVE_KEY, { night: G.night, name: G.name, first: G.first, flags: { answered: G.flags.answered, greyPad: G.flags.greyPad, phoneOpened: G.flags.phoneOpened, plateKnown: G.flags.plateKnown }, docs: G.docs, log: G.log, burned: G.burned, read: G.read });
+  }
+  function load(s) {
+    G.name = s.name; G.first = s.first; G.flags = Object.assign({}, s.flags);
+    G.docs = s.docs || []; G.docsNew = new Set(); G.log = s.log || []; G.burned = s.burned || {}; G.read = s.read || {};
+    G.messages = {};
+  }
+  function fresh() {
+    G.flags = {}; G.docs = []; G.docsNew = new Set(); G.log = []; G.burned = {}; G.read = {}; G.messages = {};
+  }
 })();
