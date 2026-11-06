@@ -634,4 +634,17 @@
   // buttons shouldn't keep focus: Space is the transmit key, not "click again"
   document.addEventListener('click', e => { const b = e.target.closest('button'); if (b && G.inNight) b.blur(); });
   window.addEventListener('blur', () => G.setTx(false));
+
+  function pause() {
+    G.paused = true;
+    UI.open('pause');
+    if (A.ctx) A.ctx.suspend();
+  }
+  function resume() {
+    G.paused = false;
+    UI.close();
+    A.resume();
+  }
+  $('#resume').onclick = resume;
+  $('#quit').onclick = () => { G.paused = false; A.resume(); G.token++; G.inNight = false; G.phoneStop(); A.clearStations(); A.setPower(false); S.radioOn = false; UI.close(); UI.hud(false); UI.clearCaptions(); showTitle(); };
 })();
