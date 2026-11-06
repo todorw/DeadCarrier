@@ -647,4 +647,124 @@
   }
   $('#resume').onclick = resume;
   $('#quit').onclick = () => { G.paused = false; A.resume(); G.token++; G.inNight = false; G.phoneStop(); A.clearStations(); A.setPower(false); S.radioOn = false; UI.close(); UI.hud(false); UI.clearCaptions(); showTitle(); };
+
+  /* ================= screens ================= */
+  function showTitle() {
+    G.inNight = false;
+    UI.open('desk'); UI.hud(false); UI.objective('');
+    document.body.classList.add('panel-open');
+    S.fadeTarget = 0.35;
+    // the band, faintly, behind the title
+    Stations.setup(1);
+    Stations.directorate.setMode('off');
+    S.radioOn = true; A.setPower(true); A.setVolume(0.5); G.setFreq(5425);
+    A.setRoom(0.6);
+    UI.Fall.show(true);
+    const s = U.store.get(SAVE_KEY, null);
+    const menu = $('#title-menu');
+    menu.innerHTML = '';
+    const begin = U.el('button', 'btn big', s ? 'BEGIN AGAIN' : 'BEGIN');
+    begin.onclick = () => { A.sfx('switch', { gain: 0.4 }); beginNew(); };
+    menu.appendChild(begin);
+    if (s) {
+      const cont = U.el('button', 'btn big', 'CONTINUE · NIGHT ' + s.night);
+      cont.onclick = () => { A.sfx('switch', { gain: 0.4 }); leaveTitle(); load(s); startNight(s.night); };
+      menu.insertBefore(cont, begin);
+    }
+    const set = U.el('button', 'btn ghost', 'SETTINGS');
+    set.onclick = () => { const b = $('#settings-title'); b.classList.toggle('hidden'); UI.Settings.render('#settings-title'); };
+    menu.appendChild(set);
+    const ends = U.store.get(END_KEY, []);
+    $('#endings-seen').textContent = ends.length ? 'ENDINGS FOUND: ' + ends.length + ' / 3' : '';
+    $('#s-title').classList.remove('hidden');
+  }
+  function leaveTitle() {
+    $('#s-title').classList.add('hidden');
+    UI.Fall.show(false);
+    $('#settings-title').classList.add('hidden');
+    document.body.classList.remove('panel-open');
+    A.setPower(false); S.radioOn = false;
+    A.clearStations();
+  }
+  async function beginNew() {
+    leaveTitle();
+    fresh();
+    S.fadeTarget = 1;
+    UI._skip = false;
+    $('#s-intro').classList.remove('hidden');
+    UI.Fall.show(true);
+    // static and a far voice under the intro
+    Stations.setup(1);
+    S.radioOn = true; A.setPower(true); A.setVolume(0.55); G.setFreq(5430);
+    await UI.kinetic('#kinetic', [
+      { wait: 600 },
+      { t: 'EVERY NIGHT, SOMEWHERE ON THE SHORTWAVE BAND,', hold: 600 },
+      { t: 'A VOICE READS *NUMBERS.*', hold: 1500 },
+      { t: 'NO NAME. NO MUSIC. NO EXPLANATION.', hold: 1300 },
+      { t: 'ONLY THE PERSON IT IS MEANT FOR', hold: 400 },
+      { t: '*KNOWS* WHAT THEY MEAN.', hold: 1800 },
+      { tags: [{ t: '26 DECEMBER 1991', c: 'tag-red' }], hold: 900 },
+      { t: 'THE SOVIET UNION CEASED TO EXIST.', hold: 1500 },
+      { t: 'ITS STATIONS WERE SWITCHED OFF.', hold: 1300 },
+      { t: 'ALL BUT *ONE.*', hold: 2200 }
+    ], { wordMs: 150 });
+    $('#s-intro').classList.add('hidden');
+    UI.Fall.show(false);
+    A.setPower(false); S.radioOn = false; A.clearStations();
+    await lease();
+    await startNight(1);
+  }
+  $('#skip-intro').onclick = () => { UI._skip = true; };
+
+  function lease() {
+    return new Promise(res => {
+      const box = $('#lease');
+      box.innerHTML =
+        '<h3>ДОГОВОР НАЙМА · TENANCY AGREEMENT No. 1149</h3>' +
+        '<div class="meta">HOUSING COMMITTEE, OKTYABRSKY DISTRICT · 13 JANUARY 1992</div>' +
+        '<p>Flat 9-14, Block 6, Liberty Prospekt (formerly Lenin Prospekt), ninth floor. One room, kitchen, shared bath. Furnished: table, chair, lamp, radio receiver (fixed).</p>' +
+        '<p>Previous tenant: SOKOLOVA V. I. Vacated 26.12.1991.</p>' +
+        '<p>Allocation made directly by Department 4. No waiting list applies.</p>' +
+        '<div class="sign-row"><span>Tenant, full name:</span><input id="lease-name" maxlength="28" autocomplete="off" spellcheck="false" placeholder="sign here"></div>' +
+        '<div class="sign-row"><button class="btn" id="lease-sign">SIGN</button><span class="mono tiny" id="lease-err"></span></div>' +
+        '<span class="stamp issued">ВЫДАНО · ISSUED</span>';
+      $('#s-lease').classList.remove('hidden');
+      const inp = $('#lease-name');
+      setTimeout(() => inp.focus(), 300);
+      inp.addEventListener('input', () => A.sfx('pencil', { gain: 0.25, bp: { f0: 3800, q: 0.8 } }));
+      const sign = async () => {
+        const raw = inp.value.trim();
+        const clean = Cipher.clean(raw).replace(/[0-9]/g, '').trim();
+        if (clean.replace(/\s/g, '').length < 2) { $('#lease-err').textContent = 'The clerk taps the line. A name, please.'; return; }
+        G.name = clean.slice(0, 24);
+        G.first = (clean.split(' ')[0] || clean).slice(0, 10);
+        $('#lease-sign').disabled = true; inp.disabled = true;
+        A.sfx('stamp', { gain: 0.9 });
+        box.querySelector('.stamp.issued').classList.add('on');
+        await U.wait(1700);
+        $('#s-lease').classList.add('hidden');
+        res();
+      };
+      $('#lease-sign').onclick = sign;
+      inp.addEventListener('keydown', e => { if (e.key === 'Enter') sign(); });
+    });
+  }
+
+  /* ================= boot ================= */
+  $('#click-start').onclick = async () => {
+    $('#click-start').disabled = true;
+    A.init(); A.resume();
+    try {
+      const sample = 'AБВ НЕ ОТВЕЧАТЬ ДЕКАБРЬ кГц 0123456789';
+      await Promise.all(['600 12px "IBM Plex Mono"', '500 12px "IBM Plex Mono"', '700 12px "IBM Plex Mono"', '600 20px Caveat', '500 20px Caveat', '400 16px "Special Elite"', '700 20px "Barlow Condensed"', '600 20px "Barlow Condensed"'].map(f => document.fonts.load(f, sample)));
+      await document.fonts.ready;
+    } catch (e) { /* fall back to system fonts */ }
+    Scene.init(canvas);
+    UI.NP.build();
+    applySettings();
+    A.setVolume(0.75);
+    requestAnimationFrame(loop);
+    $('#s-click').classList.add('hidden');
+    showTitle();
+  };
 })();
