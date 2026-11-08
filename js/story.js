@@ -104,4 +104,17 @@
       }
     }
   };
+
+  /* ======================= messages ======================= */
+  Story.ACTIVATION = ['37104', '00371', '91919', '40400', '26113', '77090', '37137', '50205', '11968', '03710'];
+
+  /* ======================= helpers for scripts ======================= */
+  async function holdForBroadcast(G, freq) {
+    await G.at(2 * 60 + 59);
+    G.clock.hold = true;
+    const t = G.realTime;
+    await G.until(() => G.tunedTo(freq, 3) || G.realTime - t > 50);
+    G.clock.hold = false;
+    G.setClock(3 * 60);
+  }
 })();
