@@ -1,0 +1,107 @@
+/* DEAD CARRIER — story.js
+ *
+ * THE LORE (spoilers, obviously)
+ * KOLYBEL ("Cradle"), 1958–1991. Orphans raised at Internat No. 4 in the closed town of
+ * Pervomaisk-17 were put to sleep every night by a music box and a woman reading numbers.
+ * Grown, they were given ordinary lives and ordinary flats, no memory of any of it, and a
+ * three-digit number. The nightly broadcast keeps them dormant; a different sequence, read
+ * on a different channel, wakes them. The reader was Lidia Arkhipova, their night governess.
+ * In December 1991 the Union dissolved, the programme was "transferred", and the men of
+ * Department 4 began waking their assets in numerical order. Vera Sokolova, 370, went first.
+ * Lidia refused to stop reading. You are 371. You took Vera's flat. You did not choose it.
+ */
+(function () {
+  'use strict';
+  const el = U.el, esc = U.esc;
+  const A = window.AudioEngine;
+  const Story = {};
+
+  /* ======================= documents ======================= */
+  function node(html, cls) { const d = el('div', 'doc ' + cls); d.innerHTML = html; return d; }
+  Story.docs = {
+    vera_note: {
+      title: 'A note on the table',
+      render: () => node(
+        '<p>To whoever gets this flat —</p>' +
+        '<p>The receiver stays. Don\'t bother, it\'s bolted to the table.</p>' +
+        '<p>Every night at three a woman reads numbers on <b>5427</b>. Her numbers are for 370. That is me.</p>' +
+        '<p>Write every digit down. The first group she reads is the sheet number in the red pad. Lay that sheet under your numbers and subtract — never borrow, never carry. The card turns the digits into letters.</p>' +
+        '<p>Burn each sheet when you are done with it.</p>' +
+        '<p>If one night she calls a number that isn\'t 370, I am gone, and she is talking to you.</p>' +
+        '<p>Whatever you hear — <u>never answer.</u></p>' +
+        '<p style="text-align:right">— V. S.</p>', 'hand card')
+    },
+    lease: {
+      title: 'Tenancy agreement No. 1149',
+      render: G => {
+        const d = node(
+          '<h3>ДОГОВОР НАЙМА · TENANCY AGREEMENT No. 1149</h3>' +
+          '<div class="meta">HOUSING COMMITTEE, OKTYABRSKY DISTRICT · 13.01.1992</div>' +
+          '<p><b>Address:</b> Liberty Prospekt (formerly Lenin Prospekt) 6, Block 6, Flat 9-14, ninth floor.</p>' +
+          '<p><b>Tenant:</b> <span class="field">' + esc(G.name || '') + '</span></p>' +
+          '<p><b>Previous tenant:</b> SOKOLOVA V. I., b. 1961. Vacated 26.12.1991. Reason: <span class="redact">██████████</span></p>' +
+          '<p><b>Furnishings:</b> table (1), chair (1), lamp (1), radio receiver R-417 (1) — fixed to the table, <u>not to be removed</u> by order of the Committee.</p>' +
+          '<p><b>Note:</b> Allocation made directly by Department 4. No waiting list applies.</p>' +
+          '<p>Rent: 14 roubles 20 kopecks per month, payable at the district office.</p>', 'typed');
+        const s = el('span', 'stamp', 'ВЫДАНО · ISSUED'); s.style.right = '48px'; s.style.bottom = '40px'; d.appendChild(s);
+        return d;
+      }
+    },
+    vera_diary: {
+      title: 'Vera\'s notebook, Nov–Dec 1991',
+      render: () => node(
+        '<p><span class="date">2 Nov.</span> Numbers again. Two full pages, in my hand, in pencil. I went to bed at eleven. I don\'t remember getting up.</p>' +
+        '<p><span class="date">9 Nov.</span> Decoded last night\'s page with the red pad. GOOD NIGHT GOOD NIGHT GOOD NIGHT.</p>' +
+        '<p><span class="date">17 Nov.</span> Called Mama to ask about the Internat in Pervomaisk. She said there was no internat. She said it twice, then she hung up.</p>' +
+        '<p><span class="date">30 Nov.</span> I know the voice. She read to us after lights out, in the long dormitory with the green lamps. We had numbers on our beds instead of names. Mine was 370.</p>' +
+        '<p><span class="date">12 Dec.</span> A man came to repair the telephone. Nobody had called a repairman. After he left there was a grey pad behind the coat stand. Series 77. I have hidden it in the one place they will never look — inside their own instrument.</p>' +
+        '<p><span class="date">25 Dec.</span> A second voice tonight. A man, just above her. He called 370. The only word I understood was TOMORROW.</p>', 'hand')
+    },
+    clipping: {
+      title: 'Newspaper clipping, 28.12.1991',
+      render: () => node(
+        '<div class="mast"><div class="name">ВЕЧЕРНИЙ ВЕСТНИК</div><div class="date">EVENING HERALD · SATURDAY 28 DECEMBER 1991 · PAGE 4</div></div>' +
+        '<h4>Transmitter closed. Villagers say it still plays.</h4>' +
+        '<p>The Ministry of Defence of the former USSR has stopped funding the "Kolybel" meteorological transmitter near the closed town of Pervomaisk-17. Its staff of forty were dismissed on 24 December.</p>' +
+        '<p>Residents of nearby Ust-Lomovka report that the station has gone on broadcasting at night. "A child\'s tune, like a music box," said one pensioner, "and then a woman, counting."</p>' +
+        '<p>A ministry spokesman said the transmitter had been "switched off and sealed" and could not be broadcasting anything. Asked who the woman might be, he declined to comment.</p>' +
+        '<p>The station\'s former senior announcer, L. A. Arkhipova, 63, could not be reached. Neighbours say she has not been home since Christmas.</p>', 'news')
+    },
+    memo: {
+      title: 'Department 4 — note, 19.12.1991',
+      render: () => {
+        const d = node(
+          '<h3>СОВЕРШЕННО СЕКРЕТНО · TOP SECRET</h3>' +
+          '<div class="meta">COPY No. 2 OF 3 · DEPARTMENT 4 · PROGRAMME «KOLYBEL» · FOR THE TRANSITION COMMITTEE · 19.12.1991</div>' +
+          '<p>1. Subjects: 400 (Internat No. 4, Pervomaisk-17, intakes 1958–1975). Placed in civilian life under Department 4 housing allocation. Subjects have no conscious knowledge of the programme.</p>' +
+          '<p>2. Maintenance: nightly broadcast at 03:00 on 5427 kHz (reader: ARKHIPOVA L. A.). Subjects transcribe in sleep. The content of the messages is irrelevant; the voice and the interval signal maintain dormancy.</p>' +
+          '<p>3. Activation: by voice sequence on a separate channel, <span class="redact">█████████████████████</span>. The subject responds within minutes. Activation is irreversible.</p>' +
+          '<p>4. On dissolution of the Union, programme assets are to be <span class="redact">████████</span> to <span class="redact">██████████████</span>.</p>' +
+          '<p>5. ARKHIPOVA has refused reassignment, has not surrendered the transmitter, and continues to broadcast.</p>' +
+          '<p>6. Activations will proceed in numerical order from 26.12.91.<br>&nbsp;&nbsp;&nbsp;370 — completed.</p>', 'typed');
+        const s = el('span', 'stamp', 'ДЕЛО 4/К'); s.style.right = '40px'; s.style.top = '34px'; d.appendChild(s);
+        return d;
+      }
+    },
+    vera_last: {
+      title: 'Vera — inside the telephone',
+      render: () => node(
+        '<p>If you found this, you are 371. I\'m sorry.</p>' +
+        '<p>The plate on the receiver: there is a transmitter under it. I built it years ago, at the factory. I never knew why. Maybe some part of me knew.</p>' +
+        '<p>If you hold the key down while he reads, your carrier sits on top of his voice. Nobody in this city will hear him. Not you, not 372, not any of us.</p>' +
+        '<p>But a transmitter can be found. The moment you key it, they will know exactly which window is yours.</p>' +
+        '<p>I didn\'t have the courage. I listened instead.</p>' +
+        '<p style="text-align:right">— V.</p>', 'hand')
+    },
+    photo: {
+      title: 'A photograph, under the door',
+      render: G => {
+        const d = el('div', 'doc photo');
+        d.appendChild(UI.classPhoto(G.name));
+        const back = el('div', 'back', 'On the back, in pencil: <b>371 — ' + esc(G.name) + ', age 7.</b><br>Below it, in blue ink, another hand: <i>I remember every one of you. — L.</i>');
+        d.appendChild(back);
+        return d;
+      }
+    }
+  };
+})();
