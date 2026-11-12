@@ -117,4 +117,53 @@
     G.clock.hold = false;
     G.setClock(3 * 60);
   }
+
+  /* ======================= nights ======================= */
+  Story.nights = {};
+
+  Story.nights[1] = {
+    date: '14 JANUARY 1992',
+    start: 2 * 60 + 41,
+    async run(G) {
+      const S = Scene.S;
+      S.noteVisible = true; S.redTarget = 0; S.figureTarget = 0; S.blindsTarget = 0;
+      G.unlock('lease', { silent: true });
+      G.objective('Read the note left on the table.');
+      await G.sleep(1.2);
+      await G.say(['FIRST NIGHT IN THE NEW FLAT.', 'I CAN\'T SLEEP.'], { small: true });
+      await G.until(() => G.flags.seen_vera_note);
+      await G.sleep(0.6);
+      G.objective('Turn on the receiver. Tune to 5427 kHz before 03:00.');
+      G.toast('Click the <b>receiver</b> to sit at it.');
+      await G.until(() => S.radioOn);
+      await G.sleep(1.5);
+      if (UI.view === 'listen') G.toast('Drag the big knob or use <kbd>←</kbd><kbd>→</kbd> <kbd>↑</kbd><kbd>↓</kbd>. Watch the meter.', 5000);
+      G.once(() => G.tunedTo(FREQ.LULLABY, 2) && UI.view === 'listen', async () => {
+        await G.say(['A MUSIC BOX.', 'SOMEBODY\'S CHILDHOOD, ON SHORTWAVE.'], { small: true });
+      });
+      await holdForBroadcast(G, FREQ.LULLABY);
+      G.message('n1', { station: 'lullaby', call: '371', sheet: '40217', text: 'WELCOME HOME VERA IS GONE SLEEP WELL' });
+      G.transmit('n1');
+      G.repeat('n1', 22);
+      G.objective('Write down every digit she reads.');
+      await G.waitTx('n1', 'start');
+      if (G.tunedTo(FREQ.LULLABY, 3)) G.toast('She calls <b>371</b> three times, then the number of groups. Don\'t write those down.', 6000);
+      await G.waitTx('n1', 'indicator');
+      if (G.tunedTo(FREQ.LULLABY, 3)) G.toast('Now write. This first five-digit group is the <b>sheet number</b>; it goes in the top box. Every group is read twice.', 7000);
+      await G.waitTx('n1', 'end');
+      G.objective('Open the red pad. Find the sheet named by her first group. Lay it under your numbers.');
+      await G.until(() => G.isRead('n1'));
+      await G.sleep(1.5);
+      await G.say(['SHE CALLED *371.*', 'NOT 370.', 'VERA\'S NOTE: «IF SHE CALLS A DIFFERENT NUMBER,', 'I AM GONE, AND SHE IS TALKING TO *YOU.*»']);
+      S.redTarget = 1;
+      G.hooks.window = async () => {
+        if (G.flags.n1_red) return;
+        G.flags.n1_red = true;
+        await U.wait(900);
+        await G.say(['ONE WINDOW IN BLOCK 7 IS LIT.', '*RED.*', 'NINTH FLOOR. LEVEL WITH MINE.'], { small: true });
+      };
+      await G.waitSleep('Burn the sheet, as Vera said. Then turn off the lamp and sleep.');
+      await G.endNight();
+    }
+  };
 })();
