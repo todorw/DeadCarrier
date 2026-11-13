@@ -166,4 +166,63 @@
       await G.endNight();
     }
   };
+
+  Story.nights[2] = {
+    date: '15 JANUARY 1992',
+    start: 2 * 60 + 40,
+    async run(G) {
+      const S = Scene.S;
+      S.noteVisible = false; S.redTarget = 0; S.figureTarget = 0;
+      G.message('n2s', { station: 'lullaby', call: '371', sheet: '40218', text: 'GOOD NIGHT GOOD NIGHT GOOD NIGHT' });
+      G.sleepPage('n2s', '15.01 · 04:12');
+      G.unlock('vera_diary', { silent: true });
+      G.unlock('clipping', { silent: true });
+      await G.sleep(1);
+      await G.say(['THE NOTEBOOK IS OPEN.', 'A NEW PAGE OF NUMBERS, IN *MY* HANDWRITING.', 'I DON\'T REMEMBER WRITING IT.'], { small: true });
+      G.objective('Decode the page you don\'t remember writing. (Red pad, the notebook\'s first group.)');
+      await G.until(() => G.isRead('n2s'));
+      await G.sleep(1);
+      await G.say(['GOOD NIGHT. GOOD NIGHT. GOOD NIGHT.', 'SHE SAID IT AT 04:12.', 'AND I SAT HERE AND WROTE IT DOWN', 'IN MY *SLEEP.*'], { small: true });
+      G.toast('Two new papers in Vera\'s <b>folder</b>.', 4200);
+      G.objective('Read Vera\'s folder. At 03:00, 5427.');
+      await holdForBroadcast(G, FREQ.LULLABY);
+      G.message('n2', { station: 'lullaby', call: '371', sheet: '40219', text: 'THEY TOOK VERA DO NOT ANSWER THE TELEPHONE' });
+      G.transmit('n2');
+      G.repeat('n2', 22);
+      G.objective('03:00. Write it down. Decode it.');
+      let ends = 0;
+      G.onTx('n2', 'end', () => ends++);
+      await G.until(() => G.isRead('n2') || ends >= 2);
+      await G.sleep(G.isRead('n2') ? 6 : 2);
+      // the telephone
+      G.objective('');
+      let answered = false;
+      await G.phoneCall({
+        rings: 9,
+        onAnswer: async () => {
+          answered = true;
+          G.flags.answered = true;
+          await U.wait(1300);
+          const len = A.phoneSay([{ wait: 1.2 }, { name: 'mb76', adv: 0.5 }, { name: 'mb72', adv: 0.5 }, { name: 'mb69', adv: 0.5 }, { name: 'mb71', adv: 0.9 }, { wait: 0.8 }, { name: 'd3', gap: 0.05 }, { name: 'd7', gap: 0.05 }, { name: 'd1', gap: 0.9 }, { name: 'd3', gap: 0.05 }, { name: 'd7', gap: 0.05 }, { name: 'd1', gap: 0.2 }]);
+          await U.wait(len * 1000 + 400);
+          A.sfx('click', { gain: 0.5, pan: -0.3 });
+          await U.wait(600);
+          await G.say(['A MAN\'S VOICE.', 'NOT HERS.'], { small: true });
+        }
+      });
+      if (!answered) await G.say(['IT STOPS.'], { small: true });
+      G.flags.answered = answered;
+      S.redTarget = 1; S.figureTarget = 1;
+      G.hooks.window = async () => {
+        if (G.flags.n2_fig) return;
+        G.flags.n2_fig = true;
+        await U.wait(1200);
+        await G.say(['THE RED WINDOW AGAIN.', 'SOMEONE IS STANDING IN IT.', 'JUST *STANDING.*'], { small: true });
+      };
+      if (!G.isRead('n2')) G.objective('Decode her message.');
+      await G.until(() => G.isRead('n2'));
+      await G.waitSleep();
+      await G.endNight();
+    }
+  };
 })();
