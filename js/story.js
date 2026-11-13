@@ -366,4 +366,63 @@
       await Story.finale(G);
     }
   };
+
+  /* ======================= the finale ======================= */
+  Story.finale = async function (G) {
+    const S = Scene.S;
+    const F = G.finale = { active: true, heard: new Array(10).fill(0), groupT: new Array(10).fill(0), cur: -1, txOn: 0, total: 0, phoneAnswered: false, done: false };
+    const msg = { id: 'act', activation: true, call: '371', groups: Story.ACTIVATION };
+    G.messages.act = msg;
+    Stations.directorate.onEvent = (k, m, x) => G.emitTx(k, m, x);
+    G.onTx('act', 'group', i => { F.cur = i; });
+    G.onTx('act', 'groupEnd', () => { F.cur = -1; });
+    G.onTx('act', 'end', () => { F.done = true; });
+    Stations.directorate.transmit(msg);
+    A.setTension(0.7);
+    A.heartbeat(true, 66);
+    S.flickerOn = true;
+    // knocking, if he can find you
+    let knockStage = 0;
+    G.finaleTick = dt => {
+      if (!F.active) return;
+      F.total += dt;
+      const listening = A.radio.on && !A.radio.tx && G.tunedTo(FREQ.ACTIVATION, 2.5) && A.radio.vol > 0.06;
+      if (F.cur >= 0) { F.groupT[F.cur] += dt; if (listening) F.heard[F.cur] += dt; }
+      const jamming = A.radio.on && A.radio.tx && Scene.S.txOpen && G.tunedTo(FREQ.ACTIVATION, 3);
+      if (jamming) F.txOn += dt;
+      const stages = [8, 17, 27, 37];
+      if (knockStage < stages.length && F.txOn > stages[knockStage]) {
+        const k = knockStage++;
+        if (k === 0) A.knock(3, { gain: 0.8 });
+        if (k === 1) A.knock(4, { gain: 1, gap: 0.26 });
+        if (k === 2) { A.knock(7, { gain: 1.2, gap: 0.16, lp: 2000 }); A.heartbeat(true, 96); }
+        if (k === 3) { A.knock(2, { gain: 1.3, gap: 0.5, lp: 2400 }); }
+      }
+    };
+    // the telephone rings: he will try the line too
+    G.phoneCall({
+      rings: 14, delay: 6,
+      onAnswer: async () => {
+        F.phoneAnswered = true;
+        const len = A.phoneSay([{ wait: 0.8 }, { name: 'd3', gap: 0.05 }, { name: 'd7', gap: 0.05 }, { name: 'd1', gap: 0.8 }, { name: 'd_wakeup', gap: 0.2 }]);
+        await U.wait(len * 1000);
+        F.done = true;
+      }
+    });
+    await G.until(() => F.done);
+    F.active = false;
+    G.finaleTick = null;
+    G.phoneStop();
+    document.querySelector('#ptt-hint').classList.add('hidden');
+    A.heartbeat(false);
+    S.flickerOn = false;
+    const heardGroups = F.heard.filter((h, i) => F.groupT[i] > 0 && h >= F.groupT[i] * 0.5).length;
+    let ending;
+    if (F.phoneAnswered || heardGroups >= 6) ending = 'wake';
+    else if (F.txOn >= F.total * 0.6 && F.txOn > 18) ending = 'carrier';
+    else ending = 'sleep';
+    G.flags.heardGroups = heardGroups;
+    G.flags.txSeconds = Math.round(F.txOn);
+    await Story.endings[ending](G);
+  };
 })();
