@@ -304,4 +304,66 @@
       await G.endNight();
     }
   };
+
+  Story.nights[4] = {
+    date: '17 JANUARY 1992',
+    start: 2 * 60 + 45,
+    async run(G) {
+      const S = Scene.S;
+      S.redTarget = 0; S.figureTarget = 0;
+      G.flags.plateKnown = true;
+      await G.sleep(5);
+      A.knock(3, { gain: 0.9, pan: 0.15 });
+      await U.wait(1600);
+      await G.say(['SOMEONE IS AT THE DOOR.'], { small: true, hold: 1600 });
+      await G.sleep(4);
+      A.steps(6, { gain: 0.3, gap: 0.7, pan: 0.2 });
+      await G.sleep(1.2);
+      A.sfx('slide', { gain: 0.5, pan: 0.15, wet: 0.3, lp: 3000 });
+      await G.sleep(1.5);
+      G.hooks.photo = () => {
+        S.photoVisible = false;
+        A.paper(0.5);
+        G.unlock('photo', { silent: true });
+        G.openView('dossier', 'photo');
+      };
+      S.photoVisible = true;
+      G.objective('Something was pushed under the door.');
+      await G.say(['SOMETHING WAS PUSHED UNDER IT.'], { small: true });
+      await G.until(() => G.flags.seen_photo);
+      await G.sleep(0.5);
+      A.stinger();
+      await U.wait(2600);
+      await G.say(['INTERNAT NUMBER FOUR.', 'I DON\'T REMEMBER THE PHOTOGRAPH.', 'I REMEMBER THE *GREEN LAMPS.*'], { small: true });
+      G.objective('03:00 — 5427 kHz.');
+      await holdForBroadcast(G, FREQ.LULLABY);
+      G.message('n4', { station: 'lullaby', call: '371', sheet: '40221', text: G.first + ' FORGIVE ME AT FOUR ON 7709 HOLD THE KEY' });
+      G.transmit('n4');
+      G.repeat('n4', 20);
+      G.objective('03:00. The last message. Write it down.');
+      await G.until(() => G.isRead('n4'));
+      await G.sleep(1.2);
+      A.stinger();
+      await U.wait(2300);
+      await G.caption('*' + G.first + '.*', { hold: 2600 });
+      await G.say(['SHE KNOWS MY NAME.', 'SHE HAS ALWAYS KNOWN IT.'], { small: true });
+      await G.say(['AT FOUR, ON 7709, THEY WAKE ME.', 'UNLESS I *ANSWER.*'], { small: true });
+      G.objective('04:00 — 7709 kHz. Open the plate on the receiver. Hold the key while he reads.');
+      await G.sleep(8);
+      // time passes
+      await G.skipTo(3 * 60 + 55);
+      A.steps(10, { gain: 0.22, gap: 0.8, pan: -0.3, lp: 260 });
+      G.clock.rate = 1 / 4;
+      await G.at(3 * 60 + 57);
+      Stations.lullaby.setMode('silent');
+      A.removeStation('ghost');
+      if (G.tunedTo(FREQ.LULLABY, 4)) G.say(['SHE HAS STOPPED.', 'THE CARRIER IS STILL THERE. *WAITING.*'], { small: true });
+      await G.at(3 * 60 + 58);
+      Stations.moveDirectorate(FREQ.ACTIVATION);
+      Stations.directorate.setMode('interval');
+      await G.at(4 * 60);
+      G.clock.rate = 1 / 6;
+      await Story.finale(G);
+    }
+  };
 })();
