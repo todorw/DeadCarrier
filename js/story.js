@@ -225,4 +225,83 @@
       await G.endNight();
     }
   };
+
+  Story.nights[3] = {
+    date: '16 JANUARY 1992',
+    start: 2 * 60 + 43,
+    async run(G) {
+      const S = Scene.S;
+      S.redTarget = 0; S.figureTarget = 0;
+      await G.sleep(1);
+      await G.say(['THIRD NIGHT.', 'I HAVEN\'T TOLD ANYONE.', 'WHO WOULD I TELL?'], { small: true });
+      G.objective('03:00 — 5427 kHz.');
+      G.hooks.phone = async () => {
+        if (G.flags.phoneOpened) { await G.say(['THE TELEPHONE IS IN PIECES.'], { small: true }); return; }
+        if (!G.flags.n3D_seen) { await G.say(['THE LINE HUMS. NOBODY THERE.'], { small: true }); return; }
+        G.flags.phoneOpened = true;
+        for (let i = 0; i < 4; i++) A.sfx('detent', { gain: 0.6, delay: i * 0.45, rate: 0.6 });
+        A.sfx('pickup', { gain: 0.6, delay: 2, pan: -0.4 });
+        await U.wait(2400);
+        A.paper(0.6);
+        G.flags.greyPad = true; Scene.S.greyPad = true;
+        G.unlock('memo', { silent: true }); G.unlock('vera_last', { silent: true });
+        await G.say(['«INSIDE THEIR OWN INSTRUMENT.»', 'TAPED UNDER THE BASE PLATE:', 'A *GREY* PAD. SERIES 77. AND TWO PAPERS.'], { small: true });
+        G.toast('The grey pad is in the <b>one-time pad</b>. The papers are in the <b>folder</b>.', 5000);
+      };
+      await holdForBroadcast(G, FREQ.LULLABY);
+      G.message('n3L', { station: 'lullaby', call: '371', sheet: '40220', text: 'THE MAN IS NOT ME UNDER THE PLATE IS A KEY' });
+      G.transmit('n3L');
+      G.repeat('n3L', 70);
+      G.objective('03:00. Write it down.');
+      await G.waitTx('n3L', 'end');
+      await G.sleep(3);
+      // the second voice
+      const D = Stations.directorate;
+      Stations.moveDirectorate(FREQ.DIRECTORATE);
+      D.setMode('interval');
+      if (G.tunedTo(FREQ.LULLABY, 6)) G.say(['ANOTHER CARRIER.', 'JUST *ABOVE* HERS.'], { small: true });
+      G.objective('A second station, just above 5427. Write that down too.');
+      await G.sleep(16);
+      const facts = [];
+      facts.push(S.lampTarget ? 'LAMP ON' : 'LAMP OFF');
+      facts.push(G.flags.answered ? 'YOU ANSWERED' : 'YOU DID NOT ANSWER');
+      G.message('n3D', { station: 'directorate', call: '371', sheet: '77104', text: '371 ' + facts.join(' ') + ' WE SEE YOU' });
+      G.onTx('n3D', 'start', () => { G.flags.n3D_seen = true; G.autoNewPage(); });
+      G.transmit('n3D');
+      G.repeat('n3D', 40);
+      await G.until(() => G.flags.n3D_seen);
+      G.once(() => G.np.pages.some(p => p.cells.slice(0, 5).join('') === '77104') && !G.flags.greyPad, async () => {
+        await U.wait(1500);
+        await G.say(['SHEET 77104.', 'IT ISN\'T IN THE RED PAD.'], { small: true });
+        G.objective('Sheet 77104 is not in the red pad. Vera wrote about a grey one…');
+        await G.sleepUntil(70, () => G.flags.greyPad);
+        if (!G.flags.greyPad) await G.say(['«INSIDE THEIR OWN INSTRUMENT.»', 'THE MAN WHO CAME TO FIX THE *TELEPHONE.*'], { small: true });
+      });
+      await G.until(() => G.isRead('n3D') || G.isRead('n3L'));
+      const afterD = async () => {
+        await G.sleep(1);
+        A.stinger();
+        await U.wait(2300);
+        await G.say(['WE SEE YOU.'], { hold: 2400 });
+        S.redTarget = 1; S.figureTarget = 1;
+        G.hooks.window = async () => {
+          if (G.flags.n3_win) return;
+          G.flags.n3_win = true;
+          await U.wait(1500);
+          await G.say(['HE IS THERE.', 'HE IS LOOKING *STRAIGHT* AT ME.'], { small: true });
+          S.figureTarget = 0;
+          await U.wait(1800);
+          S.redTarget = 0;
+          await G.say(['THE LIGHT GOES OUT.'], { small: true });
+        };
+      };
+      if (G.isRead('n3D')) await afterD(); else G.once(() => G.isRead('n3D'), afterD);
+      await G.until(() => G.isRead('n3D') && G.isRead('n3L'));
+      await G.sleep(4);
+      G.flags.plateKnown = true;
+      await G.say(['«THE MAN IS NOT ME. UNDER THE PLATE IS A KEY.»'], { small: true });
+      await G.waitSleep('The plate on the receiver. Then turn off the lamp.');
+      await G.endNight();
+    }
+  };
 })();
