@@ -267,3 +267,6 @@ h1.title { font-size: clamp(64px, 11vw, 172px); line-height: .86; margin: 6px 0 
   .decode-wrap { grid-template-columns: 1fr; overflow: auto; height: auto; max-height: 96vh; }
   .dossier { grid-template-columns: 1fr; }
 }
+@media (prefers-reduced-motion: reduce) {
+  * { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+}
