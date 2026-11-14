@@ -425,4 +425,91 @@
     G.flags.txSeconds = Math.round(F.txOn);
     await Story.endings[ending](G);
   };
+
+  /* ======================= endings ======================= */
+  const tag = (t, c) => ({ t, c: c || 'tag-red' });
+  Story.endings = {
+    async wake(G) {
+      const S = Scene.S;
+      A.setTension(0);
+      G.setTx(false);
+      await U.wait(800);
+      await G.say(['THREE SEVEN ONE.'], { hold: 1800 });
+      await G.say(['I STAND UP.', 'I PUT ON MY COAT.', 'I DO NOT TURN OFF THE LAMP.'], { small: true, hold: 1300 });
+      A.steps(5, { gain: 0.6, gap: 0.6, pan: 0.2, lp: 1200 });
+      await U.wait(3200);
+      A.sfx('switch', { gain: 0.5, pan: 0.4, wet: 0.6, rate: 0.6 });
+      S.fadeTarget = 1;
+      await U.wait(2400);
+      await G.finish('wake', [
+        { tags: [tag('18 JANUARY 1992 · 04:09'), tag('FLAT 9-14', 'tape')] },
+        { t: 'THE TENANT OF FLAT 9-14 WAS SEEN LEAVING BLOCK 6 ON FOOT.', hold: 1800 },
+        { t: 'THE RECEIVER WAS STILL ON.', hold: 1400 },
+        { t: 'THE NOTEBOOK ON THE TABLE HELD *FORTY* PAGES OF NUMBERS.', hold: 1600 },
+        { t: 'ALL IN THE TENANT\'S HANDWRITING.', hold: 1800 },
+        { stamp: '371 — COMPLETED', hold: 1800 },
+        { clear: true },
+        { t: 'ACTIVATIONS CONTINUED IN NUMERICAL ORDER.', hold: 1600 },
+        { t: '372 WAS WOKEN THE NEXT NIGHT.', hold: 2200 }
+      ], 'WAKE', 'You listened. That was all they ever needed.');
+    },
+    async sleep(G) {
+      const S = Scene.S;
+      A.setTension(0);
+      await U.wait(1000);
+      await G.say(['IT\'S OVER. WHATEVER IT WAS.', 'THE ROOM IS VERY QUIET.'], { small: true });
+      await U.wait(1000);
+      S.lampTarget = 0;
+      A.sfx('switch', { gain: 0.4, pan: 0.5 });
+      await U.wait(1200);
+      S.fadeTarget = 1;
+      await U.wait(2400);
+      await G.finish('sleep', [
+        { tags: [tag('18 JANUARY 1992 · 04:02'), tag('OKTYABRSKY DISTRICT', 'tape')] },
+        { t: 'AT 04:02, SEVENTEEN PEOPLE IN THE DISTRICT GOT OUT OF BED AND LEFT THEIR HOMES.', hold: 2000 },
+        { t: 'NONE OF THEM HAD EVER MET.', hold: 1500 },
+        { t: 'NONE OF THEM WERE *FOUND.*', hold: 2000 },
+        { clear: true },
+        { t: 'YOU MOVED OUT IN FEBRUARY.', hold: 1500 },
+        { t: 'YOU STILL WAKE AT THREE.', hold: 1600 },
+        { t: 'SOME MORNINGS THERE ARE *NUMBERS* ON THE PAD BY YOUR BED.', hold: 2400 }
+      ], 'SLEEP', 'You did not hear it. Everyone else did.');
+    },
+    async carrier(G) {
+      const S = Scene.S;
+      G.setTx(false);
+      A.setTension(0);
+      await U.wait(1200);
+      await G.say(['HE HAS STOPPED READING.', 'THE KNOCKING HAS STOPPED.'], { small: true });
+      await U.wait(1500);
+      // Lidia, one last time, too close
+      const L = Stations.lullaby;
+      L.setMode('off');
+      await U.wait(600);
+      for (const n of [76, 72, 69, 71]) { A.sfx('mb' + n, { gain: 0.5, wet: 0.5 }); await U.wait(520); }
+      await U.wait(900);
+      A.closeSay('z_thankyou', { gain: 0.75, wet: 0.3 });
+      await U.wait(2100);
+      A.closeSay('z_goodbye', { gain: 0.75, wet: 0.3 });
+      await U.wait(2400);
+      S.radioOn = false; A.setPower(false);
+      await U.wait(1400);
+      S.fadeTarget = 1;
+      await U.wait(2400);
+      const secs = G.flags.txSeconds || 60;
+      await G.finish('carrier', [
+        { tags: [tag('18 JANUARY 1992 · 04:01'), tag('TALLINN · AMATEUR LOG', 'tape')] },
+        { t: 'A RADIO AMATEUR IN TALLINN LOGGED AN UNMODULATED CARRIER ON 7709 kHz.', hold: 2000 },
+        { t: 'IT LASTED ' + secs + ' SECONDS.', hold: 1500 },
+        { t: 'NO VOICE. NO TONE. *NOTHING.*', hold: 2000 },
+        { clear: true },
+        { t: 'THAT NIGHT, NOBODY IN THE CITY WOKE.', hold: 1800 },
+        { t: 'KOLYBEL HAS NOT BEEN HEARD SINCE.', hold: 1800 },
+        { stamp: 'FLAT 9-14 · VACANT', hold: 1600 },
+        { t: 'THE DOOR WAS FOUND *UNLOCKED.*', hold: 2600 }
+      ], 'DEAD CARRIER', 'You answered with nothing. It was the only reply they could not read.');
+    }
+  };
+
+  window.Story = Story;
 })();
